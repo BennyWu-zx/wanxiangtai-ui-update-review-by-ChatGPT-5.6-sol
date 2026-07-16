@@ -1,0 +1,2834 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="万相台看板：实时数据、T-1 历史数据与可溯源 AI 策略的五套 UI 方案" />
+  <title>万相台智能投放看板 · 单页交互版</title>
+  <style>
+:root {
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #172033;
+  background: #e9edf3;
+  font-synthesis: none;
+  --blue: #3859c7;
+  --blue-2: #2d4ebd;
+  --ink: #172033;
+  --muted: #718096;
+  --line: #dce2ea;
+  --soft: #f4f6f9;
+  --green: #287960;
+  --gold: #b88624;
+  --red: #b44850;
+}
+
+* { box-sizing: border-box; }
+html { background: #e9edf3; }
+body { margin: 0; min-width: 320px; background: #e9edf3; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid rgba(56, 89, 199, .28); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; opacity: .52; }
+
+.gallery-bar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 20px;
+  color: #e9eef9;
+  background: #151c2b;
+  border-bottom: 1px solid #30394d;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, .16);
+}
+
+.gallery-title { min-width: 250px; display: flex; align-items: center; gap: 10px; }
+.gallery-logo { width: 38px; height: 38px; display: grid; place-items: center; color: #fff; background: #4665cf; border-radius: 10px; font-weight: 900; }
+.gallery-title div { display: flex; flex-direction: column; gap: 3px; }
+.gallery-title strong { font-size: 14px; }
+.gallery-title small { color: #97a4bb; font-size: 10px; }
+.concept-tabs { min-width: 0; height: 48px; display: flex; align-items: stretch; gap: 4px; flex: 1; overflow-x: auto; }
+.concept-tabs button { min-width: 102px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; color: #93a0b6; background: transparent; border: 1px solid transparent; border-radius: 8px; font-size: 11px; white-space: nowrap; }
+.concept-tabs button b { color: #6d7a91; font-size: 10px; }
+.concept-tabs button:hover { color: #fff; background: #202a3d; }
+.concept-tabs button.active { color: #fff; background: #27344d; border-color: #41506d; }
+.concept-tabs button.active b { color: #8da7ff; }
+.prototype-control { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.backend-state { display: flex; align-items: center; gap: 7px; color: #d7aeb2; font-size: 10px; }
+.backend-state i { width: 7px; height: 7px; background: #bd5d67; border-radius: 50%; box-shadow: 0 0 0 4px rgba(189, 93, 103, .14); }
+.simulate-btn { height: 34px; padding: 0 10px; color: #dce5f6; background: #27344d; border: 1px solid #41506d; border-radius: 7px; font-size: 10px; }
+.simulate-btn:hover { background: #31405d; }
+body[data-backend="online"] .backend-state { color: #9ed2bb; }
+body[data-backend="online"] .backend-state i { background: #4eb885; box-shadow: 0 0 0 4px rgba(78, 184, 133, .14); }
+
+.network-banner { min-height: 45px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 20px; color: #72592c; background: #fff6de; border-bottom: 1px solid #e9d9ad; font-size: 11px; }
+.network-banner span { color: #887856; }
+.network-banner button { color: #6c5122; background: #fff; border: 1px solid #d9c58f; border-radius: 6px; padding: 5px 8px; font-size: 10px; }
+body[data-backend="online"] .network-banner { color: #2b6751; background: #e8f6ef; border-color: #c6e5d6; }
+body[data-backend="online"] .network-banner b::after { content: "：实时模拟已开启"; }
+body[data-backend="online"] .network-banner span { color: #5c796d; }
+body[data-backend="online"] .network-banner button { color: #2b6751; border-color: #aad2bf; }
+
+.gallery-stage { max-width: 1500px; margin: 0 auto; padding: 18px; }
+.concept-screen { display: none; overflow: hidden; background: #fff; border: 1px solid #cfd6e1; border-radius: 13px; box-shadow: 0 16px 38px rgba(34, 47, 75, .14); }
+.concept-screen.active { display: block; }
+.primary-btn, .green-btn, .dark-btn, .amber-btn { border-radius: 7px; font-weight: 700; }
+.primary-btn { color: #fff; background: var(--blue); border: 1px solid #2d4db5; }
+.primary-btn:hover:not(:disabled) { background: #2e50bd; }
+.green-btn { color: #fff; background: #347d5b; border: 1px solid #286648; }
+.dark-btn { color: #fff; background: #252c35; border: 1px solid #252c35; }
+.amber-btn { color: #171a20; background: #e4b44e; border: 1px solid #c59129; }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; max-width: calc(100% - 32px); padding: 11px 16px; color: #fff; background: #172033; border: 1px solid #46526a; border-radius: 8px; box-shadow: 0 10px 25px rgba(0, 0, 0, .2); font-size: 12px; opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: .2s ease; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Shared light dashboard pieces */
+.product-brand { display: flex; align-items: center; gap: 9px; }
+.product-brand > span { width: 35px; height: 35px; display: grid; place-items: center; color: #fff; background: var(--blue); border-radius: 8px; font-size: 15px; font-weight: 900; }
+.product-brand > div { display: flex; flex-direction: column; gap: 2px; }
+.product-brand b { font-size: 13px; }
+.product-brand small { color: #8793a7; font-size: 8px; letter-spacing: .08em; }
+.screen-header, .c2-head, .c5-title, .incident-title { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.screen-header small, .c2-head small { color: #8490a4; font-size: 9px; letter-spacing: .08em; }
+.screen-header h1, .c2-head h1 { margin: 4px 0 0; font-size: 23px; line-height: 1.25; }
+.filter-row, .c2-actions, .c5-filters { display: flex; align-items: center; gap: 6px; }
+.filter-row > button:not(.primary-btn), .c2-actions > button:not(.green-btn), .c5-filters button { height: 34px; padding: 0 10px; color: #59667a; background: #fff; border: 1px solid #d7dde6; border-radius: 6px; font-size: 10px; }
+.filter-row .primary-btn, .c2-actions .green-btn { height: 34px; padding: 0 12px; font-size: 10px; }
+.live-state { display: flex; align-items: center; gap: 6px; padding: 0 9px; color: #9c6b25; font-size: 10px; }
+.live-state i { width: 6px; height: 6px; background: #c8973d; border-radius: 50%; }
+body[data-backend="online"] .live-state { color: #297356; }
+body[data-backend="online"] .live-state i { background: #3ca777; box-shadow: 0 0 0 4px rgba(60, 167, 119, .12); }
+.metric-row { display: grid; background: #fff; border: 1px solid #dce2ea; border-radius: 10px; overflow: hidden; }
+.metric-row.five { grid-template-columns: repeat(5, 1fr); }
+.metric { min-width: 0; padding: 16px 17px; border-right: 1px solid #e5e9ef; }
+.metric:last-child { border-right: 0; }
+.metric > span { display: block; color: #748095; font-size: 10px; }
+.metric > b { display: block; margin: 7px 0 5px; color: #182234; font-size: 21px; letter-spacing: -.02em; }
+.metric > small { color: #9099a7; font-size: 9px; }
+.realtime-metric { background: #fbfcff; }
+body[data-backend="offline"] .realtime-metric > b { color: #a3acb8; }
+body[data-backend="online"] .realtime-metric { background: #f3faf7; }
+body[data-backend="online"] .realtime-metric > b { color: #22684e; }
+.panel { position: relative; background: #fff; border: 1px solid #dce2ea; border-radius: 10px; overflow: hidden; }
+.panel-head { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 15px; border-bottom: 1px solid #e6eaf0; }
+.panel-head h3 { margin: 0; font-size: 13px; }
+.panel-head p { margin: 4px 0 0; color: #8a94a4; font-size: 9px; }
+.panel-head > span, .panel-head > button { padding: 5px 8px; color: #6f7a8c; background: #f6f8fa; border: 1px solid #e0e5eb; border-radius: 6px; font-size: 9px; }
+.chart-offline { position: absolute; z-index: 3; inset: 61px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #6e7b8e; background: rgba(248, 250, 252, .93); }
+.chart-offline b { font-size: 13px; }
+.chart-offline span { color: #929ca9; font-size: 10px; }
+body[data-backend="online"] [data-live-overlay] { display: none !important; }
+.data-rule-note { display: flex; gap: 9px; margin-top: 10px; padding: 10px 11px; color: #6f654f; background: #fbf6e9; border: 1px solid #e7dcc1; border-radius: 7px; font-size: 9px; line-height: 1.55; }
+.data-rule-note b { flex: 0 0 auto; color: #826724; }
+
+/* 01 · Operations overview */
+.c1-shell { min-height: 900px; display: grid; grid-template-columns: 210px 1fr; background: #f3f5f8; }
+.c1-side { padding: 20px 14px; background: #fff; border-right: 1px solid #dce2ea; }
+.c1-side .product-brand { margin: 0 8px 23px; }
+.nav-cap { margin: 19px 9px 7px; color: #a1a9b5; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.side-link { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; color: #68758a; background: transparent; border: 0; border-radius: 7px; text-align: left; font-size: 10px; }
+.side-link:hover { background: #f3f5f8; }
+.side-link.selected { color: #2f51bf; background: #edf1fd; font-weight: 800; }
+.side-link span { min-width: 22px; padding: 3px 5px; color: #4761b9; background: #dfe6fc; border-radius: 10px; text-align: center; font-size: 8px; }
+.source-box { margin-top: 30px; padding: 12px; background: #f6f8fa; border: 1px solid #e2e6ec; border-radius: 8px; }
+.source-box > b { color: #5b687b; font-size: 9px; }
+.source-box p { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 6px; margin: 10px 0 0; color: #68758a; font-size: 8px; }
+.source-box p span { color: #9aa3b0; }
+.source-dot { width: 6px; height: 6px; background: #c08d40; border-radius: 50%; }
+.source-dot.ok { background: #4caa7f; }
+body[data-backend="online"] .live-dot { background: #4caa7f; }
+.c1-main { min-width: 0; padding: 24px; }
+.status-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; margin: 17px 0 13px; padding: 13px 15px; color: #6e5a35; background: #fff7e5; border: 1px solid #e6d4a8; border-radius: 9px; }
+.status-icon { width: 36px; height: 36px; display: grid; place-items: center; color: #886820; background: #f5e4b4; border-radius: 7px; font-size: 9px; font-weight: 900; }
+.status-card b { font-size: 11px; }
+.status-card p { margin: 4px 0 0; color: #8b7a58; font-size: 9px; }
+.status-card .primary-btn { height: 34px; padding: 0 12px; font-size: 10px; }
+body[data-backend="online"] .status-card { color: #2d6a53; background: #edf8f2; border-color: #c9e5d7; }
+body[data-backend="online"] .status-icon { color: #256548; background: #d4ecdf; }
+.c1-grid { display: grid; grid-template-columns: 1.55fr .85fr; gap: 12px; margin-top: 12px; }
+.chart-panel canvas { width: 100%; height: 255px; display: block; padding: 8px 12px 6px; }
+.history-panel { padding-bottom: 12px; }
+.scenario-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 0 13px; padding: 13px 2px; border-bottom: 1px solid #edf0f4; }
+.scenario-row b { display: block; font-size: 10px; }
+.scenario-row small { display: block; margin-top: 5px; color: #8b95a4; font-size: 8px; }
+.scenario-row strong { color: #28795b; font-size: 11px; }
+.history-panel .data-rule-note { margin: 11px 13px 0; }
+.strategy-band { display: grid; grid-template-columns: 240px 1fr; gap: 14px; margin-top: 12px; padding: 16px; background: #e9eef9; border: 1px solid #cfd9eb; border-radius: 10px; }
+.strategy-intro > span { color: var(--blue-2); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.strategy-intro h3 { margin: 7px 0; font-size: 15px; }
+.strategy-intro p { margin: 0; color: #6f7c91; font-size: 9px; line-height: 1.6; }
+.strategy-intro button { min-height: 34px; margin-top: 12px; padding: 0 11px; font-size: 10px; }
+.strategy-output { min-height: 175px; position: relative; padding: 14px; background: #fff; border: 1px solid #ccd7e9; border-radius: 8px; }
+.empty-strategy { height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #7f8da2; }
+.empty-strategy b { font-size: 12px; }
+.empty-strategy span { font-size: 9px; }
+.generated-strategy { display: none; grid-template-columns: 1fr .9fr; gap: 15px; }
+.strategy-output.generated .empty-strategy { display: none; }
+.strategy-output.generated .generated-strategy { display: grid; }
+.strategy-main small { color: #a24750; font-size: 9px; font-weight: 800; }
+.strategy-main > b { display: block; margin: 8px 0; font-size: 14px; line-height: 1.45; }
+.strategy-main p { margin: 0; color: #6e7b8f; font-size: 9px; line-height: 1.7; }
+.matched-docs > span { display: block; margin-bottom: 7px; color: #68768b; font-size: 9px; font-weight: 800; }
+.matched-docs details { margin-top: 6px; padding: 8px 9px; background: #f6f8fb; border: 1px solid #e0e5ed; border-radius: 6px; }
+.matched-docs summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-size: 9px; }
+.matched-docs summary em { color: #6d7b90; font-style: normal; }
+.matched-docs p { margin: 8px 0 0; color: #6e7b8f; font-size: 8px; line-height: 1.6; }
+
+/* 01 · Complete performance dashboard */
+.performance-hero {
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 20px;
+  color: #fff;
+  background: #5b57cf;
+  border: 1px solid #4c49ba;
+  border-radius: 11px;
+}
+.performance-hero small { color: #d9ddff; font-size: 8px; font-weight: 800; letter-spacing: .13em; }
+.performance-hero h1 { margin: 5px 0 4px; font-size: 24px; letter-spacing: -.02em; }
+.performance-hero p { margin: 0; color: #e3e5ff; font-size: 9px; }
+.performance-modes { display: flex; align-items: center; gap: 6px; }
+.performance-modes button, .performance-modes span { height: 34px; display: inline-flex; align-items: center; padding: 0 11px; color: #e8e8ff; background: #6a66d7; border: 1px solid #807ce1; border-radius: 7px; font-size: 9px; white-space: nowrap; }
+.performance-modes button.active { color: #554fb8; background: #fff; border-color: #fff; font-weight: 800; }
+.performance-modes span { border-radius: 17px; }
+
+.dashboard-filters {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+}
+.dashboard-filters label { display: flex; align-items: center; gap: 6px; color: #5f6979; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.dashboard-filters input, .dashboard-filters select { height: 32px; padding: 0 8px; color: #2b3444; background: #fff; border: 1px solid #d6dce5; border-radius: 6px; font-size: 9px; }
+.dashboard-filters > span { margin-left: auto; color: #8a94a3; font-size: 8px; white-space: nowrap; }
+.period-switch { display: flex; gap: 4px; margin-left: auto; }
+.period-switch button { height: 30px; padding: 0 9px; color: #6f7888; background: #f5f6f8; border: 1px solid #e1e5eb; border-radius: 6px; font-size: 8px; }
+.period-switch button.active { color: #fff; background: #5b64d7; border-color: #5059c8; font-weight: 800; }
+
+.freshness-strip { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 9px 12px; color: #687486; background: #f8fafc; border: 1px solid #dfe4eb; border-radius: 8px; }
+.freshness-strip p { flex: 1; margin: 0; font-size: 9px; }
+.freshness-strip button { height: 29px; padding: 0 9px; color: #4e5d71; background: #fff; border: 1px solid #d7dee8; border-radius: 6px; font-size: 8px; }
+
+.core-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.kpi-card { position: relative; min-height: 112px; padding: 17px 15px 14px; background: #fff; border: 1px solid #dfe4eb; border-top: 4px solid #718096; border-radius: 9px; box-shadow: 0 5px 14px rgba(32, 44, 70, .06); }
+.kpi-card.tone-coral { border-top-color: #ff6b73; }
+.kpi-card.tone-teal { border-top-color: #49c7ba; }
+.kpi-card.tone-blue { border-top-color: #68a7ff; }
+.kpi-card.tone-cyan { border-top-color: #45b4ca; }
+.kpi-card.tone-green { border-top-color: #8ccdaf; }
+.kpi-card.tone-gold { border-top-color: #f2bf56; }
+.kpi-card span { display: block; color: #717b8b; font-size: 9px; }
+.kpi-card b { display: block; margin: 9px 0 7px; color: #202938; font-size: 20px; letter-spacing: -.025em; }
+.kpi-card small { font-size: 8px; font-weight: 800; }
+.kpi-card .good { color: #2e9b65; }
+.kpi-card .risk { color: #de5b5f; }
+
+.whole-store-panel { margin-top: 12px; }
+.whole-store-head { min-height: 68px; }
+.denominator-chip { display: flex; align-items: center; gap: 9px; padding: 8px 10px; color: #44516a; background: #eef1ff; border: 1px solid #d6dbf7; border-radius: 7px; }
+.denominator-chip span { font-size: 8px; }
+.denominator-chip b { color: #4852b9; font-size: 13px; }
+.whole-store-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid #e4e8ef; }
+.whole-store-kpis article { min-width: 0; padding: 16px; border-right: 1px solid #e4e8ef; }
+.whole-store-kpis article:last-child { border-right: 0; }
+.whole-store-kpis span { display: block; color: #747f91; font-size: 9px; }
+.whole-store-kpis b { display: block; margin: 7px 0 5px; font-size: 18px; }
+.whole-store-kpis strong { display: block; color: #4058bd; font-size: 10px; }
+.whole-store-kpis small { display: block; margin-top: 6px; color: #98a1af; font-size: 8px; line-height: 1.45; }
+.whole-store-kpis .emphasis { background: #f7f8ff; }
+.whole-store-kpis .overall-rate { color: #fff; background: #273557; }
+.whole-store-kpis .overall-rate span, .whole-store-kpis .overall-rate small { color: #b9c3d8; }
+.whole-store-kpis .overall-rate strong { color: #a7bbff; }
+.channel-rate-layout { display: grid; grid-template-columns: 1.35fr .65fr; gap: 14px; padding: 14px; }
+.channel-rate-table { border: 1px solid #e1e5ec; border-radius: 8px; overflow: hidden; }
+.rate-row { min-height: 45px; display: grid; grid-template-columns: .7fr 1fr 1.2fr .6fr; align-items: center; gap: 12px; padding: 0 12px; border-top: 1px solid #edf0f4; font-size: 9px; }
+.rate-row:first-child { border-top: 0; }
+.rate-row b { font-size: 10px; }
+.rate-row > span { color: #697588; }
+.rate-row > span:nth-child(3) { display: grid; grid-template-columns: minmax(60px, 1fr) auto; align-items: center; gap: 7px; }
+.rate-row i { position: relative; display: block; height: 5px; background: #edf0f5; border-radius: 4px; overflow: hidden; }
+.rate-row i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--rate-width); background: #6572d6; border-radius: 4px; }
+.rate-row strong { color: #3b56bd; text-align: right; }
+.rate-header { min-height: 34px; color: #737e8e; background: #f6f8fa; font-size: 8px; font-weight: 800; }
+.rate-header span:last-child { text-align: right; }
+.fee-insight { display: flex; flex-direction: column; justify-content: center; padding: 15px; background: #f5f7ff; border: 1px solid #dce1f7; border-radius: 8px; }
+.fee-insight > span { color: #5261bf; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+.fee-insight > b { margin: 8px 0 6px; font-size: 12px; }
+.fee-insight p { margin: 0; color: #6e798c; font-size: 9px; line-height: 1.65; }
+.fee-insight small { margin-top: 9px; color: #989fac; font-size: 8px; }
+
+.strategy-operations { grid-template-columns: 275px 1fr; padding: 18px; background: #e9edff; border-color: #cdd5f3; }
+.strategy-guardrails { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.strategy-guardrails span { padding: 4px 6px; color: #4c5a9f; background: #f7f8ff; border: 1px solid #d6dcf4; border-radius: 5px; font-size: 8px; }
+.strategy-operations .strategy-output { min-height: 205px; }
+.strategy-operations .empty-strategy { height: 175px; }
+
+.historical-summary { margin-top: 12px; }
+.summary-lines { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 20px; padding: 13px 16px; }
+.summary-lines p { margin: 0; padding: 10px 0; color: #657184; border-bottom: 1px solid #edf0f4; font-size: 9px; line-height: 1.7; }
+.summary-lines b { margin-right: 9px; color: #36475f; }
+.main-trend-panel { margin-top: 12px; }
+.main-trend-panel canvas { width: 100%; height: 320px; display: block; padding: 8px 13px 6px; }
+.performance-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.roi-trend-panel canvas { width: 100%; height: 275px; display: block; padding: 8px 13px 7px; }
+.donut-wrap { min-height: 275px; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 15px; padding: 16px; }
+.scenario-share-panel canvas { width: 100%; height: 230px; display: block; }
+.donut-legend { display: flex; flex-direction: column; gap: 13px; }
+.donut-legend span { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 7px; color: #697588; font-size: 9px; }
+.donut-legend i { width: 8px; height: 8px; border-radius: 3px; }
+.donut-legend .legend-blue { background: #586fca; }
+.donut-legend .legend-green { background: #8ecb73; }
+.donut-legend .legend-gold { background: #f4c65c; }
+.donut-legend b { color: #344155; }
+.category-table-panel { margin-top: 12px; }
+.data-table-wrap { overflow-x: auto; }
+.performance-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+.performance-table th, .performance-table td { padding: 11px 13px; border-bottom: 1px solid #e7ebf0; text-align: right; white-space: nowrap; }
+.performance-table thead th { color: #5e697a; background: #eef2f7; font-size: 8px; }
+.performance-table th:first-child, .performance-table td:first-child { text-align: left; }
+.performance-table tbody th { color: #323d4c; }
+.performance-table tbody tr:nth-child(even) { background: #f8fafc; }
+.performance-table .positive { color: #249c61; font-weight: 900; }
+.performance-table .negative { color: #df4f54; font-weight: 900; }
+
+/* 02 · AI strategy workspace */
+.c2-shell { min-height: 900px; display: grid; grid-template-columns: 68px 1fr; background: #f4f7f5; color: #233029; }
+.c2-rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 15px 8px; color: #95a29a; background: #17231d; }
+.rail-logo { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 19px; color: #17231d; background: #a8d2b6; border-radius: 9px; font-size: 16px; font-weight: 900; }
+.c2-rail button { width: 48px; height: 38px; color: #8fa198; background: transparent; border: 0; border-radius: 7px; font-size: 9px; }
+.c2-rail button.active, .c2-rail button:hover { color: #fff; background: #2a3b32; }
+.c2-rail > span { flex: 1; }
+.c2-main { min-width: 0; padding: 27px 30px; }
+.c2-head h1 { font-size: 26px; }
+.c2-head p { margin: 7px 0 0; color: #78867e; font-size: 10px; }
+.inline-offline { display: flex; align-items: center; gap: 8px; margin-top: 17px; padding: 10px 12px; color: #7b642e; background: #fff8e9; border: 1px solid #eadcb8; border-radius: 7px; font-size: 10px; }
+.inline-offline i { width: 7px; height: 7px; background: #c39337; border-radius: 50%; }
+body[data-backend="online"] .inline-offline { color: #2d6a53; background: #edf8f2; border-color: #c9e5d7; }
+body[data-backend="online"] .inline-offline i { background: #3fa675; }
+.c2-summary { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; background: #fff; border: 1px solid #dbe2dd; border-radius: 9px; }
+.c2-summary > div { padding: 15px 18px; border-right: 1px solid #e4e9e5; }
+.c2-summary > div:last-child { border: 0; }
+.c2-summary span { display: block; color: #7a8980; font-size: 10px; }
+.c2-summary b { display: block; margin: 6px 0 4px; font-size: 19px; }
+.c2-summary small { color: #99a49d; font-size: 9px; }
+.c2-workspace { display: grid; grid-template-columns: .8fr 1.25fr; gap: 12px; margin-top: 12px; }
+.recommendation-feed, .recommendation-detail { min-height: 585px; background: #fff; border: 1px solid #dbe2dd; border-radius: 9px; overflow: hidden; }
+.feed-head { min-height: 65px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border-bottom: 1px solid #e4e9e5; }
+.feed-head h2 { margin: 0; font-size: 14px; }
+.feed-head p { margin: 4px 0 0; color: #8b978f; font-size: 9px; }
+.feed-head > span { padding: 5px 8px; color: #7f5c1c; background: #fbf2dd; border-radius: 10px; font-size: 9px; }
+.queue-empty { margin: 14px; padding: 45px 18px; color: #809087; background: #f6f8f6; border: 1px dashed #ccd6cf; border-radius: 8px; text-align: center; }
+.queue-empty b { font-size: 12px; }
+.queue-empty p { margin: 7px 0 0; font-size: 9px; line-height: 1.55; }
+.recommendation { width: calc(100% - 24px); display: grid; grid-template-columns: 32px 1fr auto; align-items: start; gap: 10px; margin: 10px 12px 0; padding: 12px; color: #3d4c43; background: #fff; border: 1px solid #e0e6e2; border-radius: 8px; text-align: left; }
+.recommendation:hover, .recommendation.selected { background: #f0f7f3; border-color: #aacbb9; }
+.priority { width: 27px; height: 27px; display: grid; place-items: center; color: #fff; background: #ad5159; border-radius: 7px; font-size: 9px; }
+.priority.medium { background: #b98a38; }
+.recommendation small { color: #779084; font-size: 8px; }
+.recommendation b { display: block; margin: 5px 0 4px; font-size: 11px; }
+.recommendation p { margin: 0; color: #7e8a82; font-size: 8px; line-height: 1.5; }
+.recommendation strong { color: #557564; font-size: 10px; }
+.mini-trend { margin: 14px 12px; padding: 12px; background: #f7f9f7; border: 1px solid #e1e6e2; border-radius: 8px; }
+.mini-trend > div { display: flex; justify-content: space-between; font-size: 10px; }
+.mini-trend canvas { width: 100%; height: 110px; display: block; }
+.recommendation-detail { padding: 23px; }
+.detail-kicker { display: flex; justify-content: space-between; align-items: center; }
+.detail-kicker span { padding: 5px 8px; color: #2e6e50; background: #e3f1e9; border-radius: 11px; font-size: 9px; font-weight: 800; }
+.detail-kicker small { color: #8e9a92; font-size: 9px; }
+.recommendation-detail h2 { margin: 17px 0 9px; font-size: 21px; }
+.detail-lead { color: #64726a; font-size: 10px; line-height: 1.75; }
+.action-proposal { display: flex; flex-direction: column; gap: 7px; margin-top: 17px; padding: 14px; background: #eff6f2; border: 1px solid #d6e6dc; border-radius: 8px; }
+.action-proposal span { color: #397257; font-size: 9px; font-weight: 800; }
+.action-proposal b { font-size: 12px; }
+.action-proposal small { color: #728078; font-size: 9px; line-height: 1.6; }
+.evidence { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+.evidence > span { margin-right: 2px; color: #66736c; font-size: 9px; font-weight: 800; }
+.evidence button { padding: 6px 8px; color: #53675d; background: #f6f8f6; border: 1px solid #dfe6e1; border-radius: 5px; font-size: 9px; }
+.human-note { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 10px; background: #fbf5e6; border: 1px solid #eadbb2; border-radius: 7px; }
+.human-note b { color: #806225; font-size: 10px; }
+.human-note span { color: #7b735f; font-size: 9px; }
+.detail-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 22px; }
+.detail-actions button { height: 35px; padding: 0 11px; color: #536159; background: #fff; border: 1px solid #dce3de; border-radius: 6px; font-size: 9px; }
+.detail-actions .green-btn { color: #fff; background: #347d5b; }
+.adopt-btn.adopted { color: #fff !important; background: #2c7052 !important; border-color: #245c44 !important; }
+
+/* 03 · Executive summary */
+.c3-shell { min-height: 900px; background: #f6f3ee; color: #20252e; }
+.c3-nav { height: 66px; display: grid; grid-template-columns: 230px 1fr auto; align-items: center; padding: 0 28px; background: #fff; border-bottom: 1px solid #e2ded7; }
+.c3-brand { font-size: 14px; font-weight: 800; }
+.c3-brand span { margin-left: 5px; color: #a49b8e; font-size: 8px; letter-spacing: .12em; }
+.c3-nav nav { display: flex; align-items: center; gap: 25px; }
+.c3-nav nav button { height: 65px; color: #7c776f; background: transparent; border: 0; border-bottom: 2px solid transparent; font-size: 10px; }
+.c3-nav nav button.active { color: #1d2734; border-bottom-color: #1d2734; font-weight: 800; }
+.c3-nav > div:last-child { display: flex; align-items: center; gap: 12px; }
+.c3-nav > div:last-child button { height: 32px; padding: 0 10px; background: #fff; border: 1px solid #d9d4cc; border-radius: 5px; font-size: 9px; }
+.c3-nav > div:last-child span { color: #8f887e; font-size: 9px; }
+.c3-main { padding: 28px 38px; }
+.executive-hero { display: grid; grid-template-columns: 1fr 170px; align-items: center; gap: 35px; padding: 25px 28px; background: #e9e3d8; border: 1px solid #d7cec0; border-radius: 10px; }
+.executive-hero small { color: #83796b; font-size: 9px; letter-spacing: .12em; }
+.executive-hero h1 { margin: 8px 0 10px; font-family: Georgia, "Noto Serif SC", serif; font-size: 28px; line-height: 1.26; letter-spacing: -.03em; }
+.executive-hero p { max-width: 750px; margin: 0 0 15px; color: #71695e; font-size: 10px; line-height: 1.7; }
+.executive-hero button { height: 35px; padding: 0 12px; font-size: 10px; }
+.score-ring { width: 150px; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border: 1px solid #d5ccbf; border-radius: 50%; }
+.score-ring b { font-family: Georgia, serif; font-size: 42px; }
+.score-ring span { font-size: 9px; }
+.score-ring small { margin-top: 5px; color: #81796d; font-size: 8px; }
+.executive-metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; background: #fff; border: 1px solid #e0dcd5; border-radius: 9px; }
+.executive-metrics > div { padding: 15px 18px; border-right: 1px solid #e7e3dd; }
+.executive-metrics > div:last-child { border: 0; }
+.executive-metrics span { display: block; color: #8b847b; font-size: 9px; }
+.executive-metrics b { display: block; margin: 6px 0 4px; font-family: Georgia, serif; font-size: 22px; }
+.executive-metrics small { color: #777168; font-size: 8px; }
+.executive-grid { display: grid; grid-template-columns: 1.45fr .75fr; gap: 14px; margin-top: 14px; }
+.executive-chart, .executive-ai, .channel-summary { background: #fff; border: 1px solid #e0dcd5; border-radius: 9px; }
+.executive-chart canvas { width: 100%; height: 260px; display: block; padding: 4px 12px 12px; }
+.executive-ai { padding: 20px; background: #242b32; color: #fff; }
+.executive-ai > span { color: #bfc6cc; font-size: 8px; letter-spacing: .1em; }
+.executive-ai h2 { margin: 9px 0 8px; font-family: Georgia, "Noto Serif SC", serif; font-size: 20px; }
+.executive-ai > p { color: #b6bec5; font-size: 9px; line-height: 1.7; }
+.decision-line { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; padding: 12px; background: #313a43; border: 1px solid #46505a; border-radius: 7px; }
+.decision-line small { color: #acb5bd; font-size: 8px; }
+.decision-line b { font-size: 10px; line-height: 1.5; }
+.decision-proof { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.decision-proof span { padding: 5px 7px; background: #313a43; border: 1px solid #46505a; border-radius: 5px; color: #c9d0d6; font-size: 8px; }
+.executive-ai .dark-btn { height: 34px; margin-top: 15px; padding: 0 10px; color: #20252e; background: #e4d5b8; border-color: #cabc9f; font-size: 9px; }
+.channel-summary { margin-top: 14px; }
+.channel-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 17px; }
+.channel-bars > div { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+.channel-bars span, .channel-bars b { font-size: 9px; }
+.channel-bars i { grid-column: 1 / -1; display: block; height: 5px; background: #eeeae4; border-radius: 3px; position: relative; }
+.channel-bars i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--value); background: #596f65; border-radius: 3px; }
+.channel-bars i.risk::after { background: #aa6259; }
+
+/* 04 · Realtime dark monitor */
+.c4-shell { min-height: 900px; background: #101827; color: #e7edf7; }
+.c4-head { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 24px; background: #0b1220; border-bottom: 1px solid #263247; }
+.c4-brand { display: flex; align-items: center; gap: 10px; }
+.c4-brand b { width: 40px; height: 32px; display: grid; place-items: center; color: #101827; background: #e7b64a; border-radius: 6px; font-size: 9px; }
+.c4-brand span { font-size: 13px; font-weight: 800; }
+.c4-state { display: flex; align-items: center; gap: 7px; color: #9eacc1; font-size: 9px; }
+.c4-state i { width: 7px; height: 7px; background: #bd5d67; border-radius: 50%; box-shadow: 0 0 0 4px rgba(189, 93, 103, .12); }
+body[data-backend="online"] .c4-state i { background: #59c38e; box-shadow: 0 0 0 4px rgba(89, 195, 142, .12); }
+.c4-state span:last-child { margin-left: 6px; padding-left: 10px; border-left: 1px solid #31405a; }
+.c4-head > div:last-child { display: flex; gap: 7px; }
+.c4-head button { height: 32px; padding: 0 10px; color: #bac5d6; background: #131e30; border: 1px solid #2b3a52; border-radius: 6px; font-size: 9px; }
+.c4-head .amber-btn { color: #151923; background: #e4b44e; border-color: #c59129; }
+.c4-main { padding: 25px; }
+.incident-title small { color: #65758e; font-size: 9px; letter-spacing: .13em; }
+.incident-title h1 { margin: 4px 0 0; font-size: 23px; }
+.incident-counts { display: flex; gap: 8px; }
+.incident-counts span { min-width: 82px; padding: 8px 10px; color: #8999b0; background: #151f31; border: 1px solid #28364d; border-radius: 7px; font-size: 8px; }
+.incident-counts b { margin-right: 5px; color: #f3c76b; font-size: 15px; }
+.c4-grid { display: grid; grid-template-columns: .82fr 1.25fr .93fr; gap: 12px; margin-top: 18px; }
+.incident-stream, .incident-monitor, .incident-playbook { position: relative; min-height: 620px; background: #141f31; border: 1px solid #2a3850; border-radius: 9px; overflow: hidden; }
+.dark-panel-head { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #2a3850; }
+.dark-panel-head h2 { margin: 0; font-size: 13px; }
+.dark-panel-head p { margin: 4px 0 0; color: #7d8ca4; font-size: 8px; }
+.dark-panel-head button, .dark-panel-head span { padding: 5px 7px; color: #9eabc0; background: #1b293d; border: 1px solid #30415c; border-radius: 5px; font-size: 8px; }
+.dark-empty { margin: 14px; padding: 42px 15px; color: #8796aa; background: #111b2b; border: 1px dashed #34445d; border-radius: 8px; text-align: center; }
+.dark-empty b { font-size: 12px; }
+.dark-empty p { margin: 7px 0 0; color: #6f8098; font-size: 9px; line-height: 1.5; }
+.incident-item { display: grid; grid-template-columns: 44px 1fr; gap: 9px; margin: 0 12px; padding: 15px 2px; border-bottom: 1px solid #253249; }
+.incident-item time { color: #718199; font-size: 9px; }
+.incident-item span { color: #c79d4a; font-size: 8px; }
+.incident-item b { display: block; margin: 5px 0 4px; font-size: 10px; }
+.incident-item p { margin: 0; color: #8290a5; font-size: 8px; line-height: 1.5; }
+.chart-offline.dark { inset: 59px 0 auto; height: 305px; color: #9ba8b9; background: rgba(17, 26, 42, .95); }
+.incident-monitor canvas { width: 100%; height: 315px; display: block; padding: 12px; }
+.monitor-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
+.monitor-metrics > div { padding: 13px; background: #101a2a; border: 1px solid #29384f; border-radius: 7px; }
+.monitor-metrics span { display: block; color: #7d8da4; font-size: 8px; }
+.monitor-metrics b { display: block; margin-top: 5px; font-size: 15px; }
+.amber-text { color: #efc265; }
+.playbook-empty { margin: 14px; padding: 42px 15px; color: #8b9aaf; background: #111b2b; border: 1px dashed #34445d; border-radius: 8px; text-align: center; }
+.playbook-empty b { font-size: 12px; }
+.playbook-empty p { margin: 7px 0 0; color: #708198; font-size: 9px; line-height: 1.5; }
+.playbook-step { padding: 14px; border-bottom: 1px solid #253249; }
+.playbook-step small { color: #d0a651; font-size: 8px; }
+.playbook-step b { display: block; margin: 5px 0 4px; font-size: 10px; }
+.playbook-step p { margin: 0; color: #8493a8; font-size: 8px; line-height: 1.5; }
+.playbook-proof { display: flex; flex-wrap: wrap; gap: 5px; padding: 12px; }
+.playbook-proof span { padding: 5px 7px; color: #aab6c8; background: #1b293d; border: 1px solid #30415c; border-radius: 5px; font-size: 8px; }
+.playbook-note { margin: 0 12px; padding: 9px; color: #d5bb84; background: #29251b; border: 1px solid #514324; border-radius: 6px; font-size: 8px; line-height: 1.5; }
+.incident-playbook > .amber-btn { width: calc(100% - 24px); height: 35px; margin: 11px 12px 0; border-radius: 6px; font-size: 9px; }
+.c4-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.c4-footer span { padding: 6px 8px; color: #718199; background: #141f31; border: 1px solid #29384f; border-radius: 5px; font-size: 8px; }
+
+/* 05 · Evidence and decision */
+.c5-shell { min-height: 900px; background: #f2f5f9; color: #1b2637; }
+.c5-head { min-height: 68px; display: grid; grid-template-columns: 250px 1fr auto; align-items: center; padding: 0 24px; background: #fff; border-bottom: 1px solid #dbe1e9; }
+.c5-head nav { display: flex; gap: 18px; }
+.c5-head nav button { height: 67px; color: #778295; background: transparent; border: 0; border-bottom: 2px solid transparent; font-size: 10px; }
+.c5-head nav button.active { color: var(--blue-2); border-bottom-color: var(--blue-2); font-weight: 800; }
+.c5-head > div:last-child { display: flex; align-items: center; gap: 10px; }
+.c5-head > div:last-child span { color: #8a94a4; font-size: 9px; }
+.c5-head > div:last-child button { height: 34px; padding: 0 11px; color: #fff; background: var(--blue-2); border: 1px solid #2644aa; border-radius: 6px; font-size: 9px; }
+.c5-main { padding: 25px; }
+.c5-title { align-items: flex-start; }
+.c5-title small { color: #7888a2; font-size: 9px; letter-spacing: .13em; }
+.c5-title h1 { margin: 5px 0 6px; font-size: 23px; }
+.c5-title p { margin: 0; color: #758197; font-size: 10px; line-height: 1.6; }
+.signal-strip { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 19px; background: #fff; border: 1px solid #dae1ea; border-radius: 9px; }
+.signal-strip > div { padding: 14px 16px; border-right: 1px solid #e4e8ee; }
+.signal-strip > div:last-child { border: 0; }
+.signal-strip span { display: block; color: #7e899b; font-size: 9px; }
+.signal-strip b { display: block; margin: 5px 0 3px; font-size: 18px; }
+.signal-strip small { color: #99a1ae; font-size: 8px; }
+.evidence-workspace { display: grid; grid-template-columns: .78fr 1fr 1.08fr; gap: 12px; margin-top: 13px; }
+.evidence-column { min-height: 640px; padding: 15px; background: #fff; border: 1px solid #dbe1e9; border-radius: 9px; }
+.column-title { padding-bottom: 12px; border-bottom: 1px solid #e6eaf0; }
+.column-title span { color: var(--blue); font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.column-title h2 { margin: 5px 0 3px; font-size: 14px; }
+.column-title p { margin: 0; color: #929aa7; font-size: 8px; }
+.signal-card, .rule-hit, .case-hit { margin-top: 10px; padding: 12px; background: #f6f8fa; border: 1px solid #e2e7ed; border-radius: 7px; }
+.signal-card.warning { background: #fdf3f4; border-color: #efd4d7; }
+.signal-card.positive { background: #edf7f2; border-color: #d3eadf; }
+.signal-card small { color: #7e8a9d; font-size: 8px; }
+.signal-card b { display: block; margin: 6px 0 4px; font-size: 12px; }
+.signal-card p { margin: 0; color: #758095; font-size: 8px; line-height: 1.5; }
+.signal-card > span { display: block; margin-top: 7px; color: #9ba3af; font-size: 8px; }
+body[data-backend="online"] .realtime-signal { background: #edf7f2; border-color: #cfe8da; }
+.retrieval-empty { margin-top: 10px; padding: 55px 18px; color: #8490a1; background: #f6f8fa; border: 1px dashed #d2d9e3; border-radius: 7px; text-align: center; }
+.retrieval-empty b { font-size: 12px; }
+.retrieval-empty p { margin: 7px 0 0; font-size: 9px; line-height: 1.5; }
+.rule-hit summary, .case-hit summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.rule-hit summary span, .case-hit summary span { color: var(--blue-2); font-size: 9px; font-weight: 800; }
+.rule-hit summary em, .case-hit summary em { color: #6c7a8f; font-size: 9px; font-style: normal; }
+.rule-hit b, .case-hit b { display: block; margin: 8px 0 5px; font-size: 11px; }
+.rule-hit p, .case-hit p { margin: 0; color: #6f7c90; font-size: 8px; line-height: 1.7; }
+.rule-hit small, .case-hit small { display: block; margin-top: 6px; color: #9aa3b0; font-size: 8px; }
+.retrieval-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 9px; }
+.retrieval-stats span { padding: 8px 5px; background: #eef2f7; border-radius: 5px; color: #718096; text-align: center; font-size: 8px; }
+.decision-column { background: #eaf0fa; border-color: #cbd6e8; }
+.decision-card { margin-top: 10px; padding: 16px; background: #fff; border: 1px solid #cdd8e8; border-radius: 8px; }
+.decision-card > div:first-child { display: flex; justify-content: space-between; }
+.decision-card > div:first-child span { padding: 4px 7px; color: #6a778d; background: #eef1f5; border-radius: 10px; font-size: 8px; font-weight: 800; }
+.decision-card > div:first-child small { color: #6a7a93; font-size: 8px; }
+.decision-card > h2 { margin: 12px 0 8px; font-size: 18px; line-height: 1.4; }
+.decision-card > p { color: #6d7a8f; font-size: 9px; line-height: 1.7; }
+.decision-card.generated > div:first-child span { color: #9b3f47; background: #fbecee; }
+.decision-action { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 12px; background: #edf3fd; border: 1px solid #d2def1; border-radius: 7px; }
+.decision-action span { color: var(--blue-2); font-size: 8px; font-weight: 800; }
+.decision-action b { font-size: 10px; line-height: 1.55; }
+.citation-row { display: flex !important; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.citation-row button { padding: 5px 7px; color: #647287; background: #f5f7fa; border: 1px solid #dfe4eb; border-radius: 5px; font-size: 8px; }
+.approval-note { margin-top: 10px; padding: 8px; color: #7b6b47; background: #fbf5e6; border: 1px solid #eadcb9; border-radius: 6px; font-size: 8px; line-height: 1.5; }
+.decision-card > .primary-btn { width: 100%; height: 35px; margin-top: 11px; font-size: 9px; }
+
+@media (max-width: 1180px) {
+  .gallery-bar { gap: 12px; }
+  .gallery-title { min-width: auto; }
+  .gallery-title div, .backend-state { display: none; }
+  .metric-row.five { grid-template-columns: repeat(3, 1fr); }
+  .c1-grid, .executive-grid, .c4-grid, .evidence-workspace { grid-template-columns: 1fr; }
+  .strategy-band { grid-template-columns: 1fr; }
+  .c2-workspace { grid-template-columns: 1fr; }
+  .incident-stream, .incident-monitor, .incident-playbook, .evidence-column { min-height: auto; }
+  .c3-nav { grid-template-columns: 1fr auto; }
+  .c3-nav nav, .c5-head nav { display: none; }
+  .c5-head { grid-template-columns: 1fr auto; }
+  .core-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .whole-store-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .whole-store-kpis article { border-bottom: 1px solid #e4e8ef; }
+  .channel-rate-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 780px) {
+  .gallery-bar { position: relative; align-items: flex-start; flex-wrap: wrap; padding: 12px; }
+  .gallery-title div { display: flex; }
+  .concept-tabs { order: 3; width: 100%; flex-basis: 100%; }
+  .concept-tabs button { min-width: 60px; flex: 1; padding: 0 7px; }
+  .concept-tabs button span { display: none; }
+  .prototype-control { margin-left: auto; }
+  .simulate-btn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .network-banner { align-items: flex-start; flex-direction: column; }
+  .gallery-stage { padding: 8px; }
+  .concept-screen { border-radius: 8px; }
+  .c1-shell { grid-template-columns: 1fr; }
+  .c1-side, .c2-rail { display: none; }
+  .c1-main, .c2-main, .c3-main, .c4-main, .c5-main { padding: 16px; }
+  .screen-header, .c2-head, .incident-title, .c5-title { align-items: flex-start; flex-direction: column; }
+  .filter-row, .c2-actions, .c5-filters { flex-wrap: wrap; }
+  .status-card { grid-template-columns: auto 1fr; }
+  .status-card button { grid-column: 1 / -1; width: 100%; }
+  .metric-row.five, .c2-summary, .executive-metrics, .signal-strip { grid-template-columns: repeat(2, 1fr); }
+  .metric, .c2-summary > div, .executive-metrics > div, .signal-strip > div { border-bottom: 1px solid #e4e8ee; }
+  .generated-strategy { grid-template-columns: 1fr; }
+  .c2-shell { grid-template-columns: 1fr; }
+  .c3-nav { grid-template-columns: 1fr; padding: 0 15px; }
+  .c3-nav > div:last-child, .c5-head > div:last-child { display: none; }
+  .executive-hero { grid-template-columns: 1fr; }
+  .channel-bars { grid-template-columns: 1fr; }
+  .c4-head { align-items: flex-start; flex-direction: column; }
+  .c4-state { flex-wrap: wrap; }
+  .incident-counts { flex-wrap: wrap; }
+  .c5-head { grid-template-columns: 1fr; }
+  .c5-head .product-brand { margin: auto; }
+  .performance-hero { align-items: flex-start; flex-direction: column; }
+  .dashboard-filters { align-items: flex-start; flex-wrap: wrap; }
+  .period-switch { order: 4; width: 100%; margin-left: 0; overflow-x: auto; }
+  .dashboard-filters > span { order: 5; width: 100%; margin-left: 0; }
+  .core-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whole-store-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .performance-chart-grid { grid-template-columns: 1fr; }
+  .summary-lines { grid-template-columns: 1fr; }
+  .donut-wrap { grid-template-columns: 1fr; }
+  .scenario-share-panel canvas { height: 210px; }
+}
+
+@media (max-width: 480px) {
+  .gallery-title small { display: none; }
+  .metric-row.five, .c2-summary, .executive-metrics, .signal-strip { grid-template-columns: 1fr; }
+  .screen-header h1, .c2-head h1, .c5-title h1 { font-size: 20px; }
+  .executive-hero h1 { font-size: 23px; }
+  .filter-row > button:not(.primary-btn), .c2-actions > button:not(.green-btn), .c5-filters button { flex: 1; }
+  .detail-actions { flex-direction: column; }
+  .detail-actions button { width: 100%; }
+  .performance-hero h1 { font-size: 20px; }
+  .performance-modes { width: 100%; overflow-x: auto; }
+  .freshness-strip { align-items: flex-start; flex-direction: column; }
+  .core-kpis, .whole-store-kpis { grid-template-columns: 1fr; }
+  .rate-row { grid-template-columns: .7fr .9fr .7fr; }
+  .rate-row > :nth-child(3) { display: none !important; }
+  .main-trend-panel canvas { height: 260px; }
+}
+
+/* Single-page interaction layer */
+.demo-mode-chip { flex: none; padding: 5px 8px; color: #3452ba; background: #edf2ff; border: 1px solid #cfdbff; border-radius: 999px; font-size: 8px; font-weight: 800; }
+.performance-table thead th[role="button"] { position: relative; padding-right: 18px; cursor: pointer; user-select: none; }
+.performance-table thead th[role="button"]::after { position: absolute; right: 7px; content: "↕"; color: #a4adba; font-size: 8px; }
+.performance-table thead th.sorted[data-direction="desc"]::after { content: "↓"; color: var(--blue); }
+.performance-table thead th.sorted[data-direction="asc"]::after { content: "↑"; color: var(--blue); }
+.performance-table tbody tr[data-row-name] { cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.performance-table tbody tr[data-row-name]:hover { background: #edf3ff; }
+.performance-table tbody tr[data-row-name]:focus { outline: 2px solid #6f87ec; outline-offset: -2px; }
+.performance-table tbody th small { display: block; margin-top: 3px; color: #9aa3b0; font-size: 7px; font-weight: 500; }
+.empty-table { padding: 32px !important; color: #8d97a7; text-align: center !important; }
+canvas[tabindex] { cursor: pointer; transition: filter .2s ease; }
+canvas[tabindex]:hover { filter: saturate(1.08); }
+.recommendation.deferred { opacity: .52; }
+.recommendation.deferred::after { content: "稍后处理"; padding: 3px 5px; color: #7e6b3c; background: #fff4d2; border-radius: 4px; font-size: 7px; }
+
+body.modal-open { overflow: hidden; }
+.app-modal[hidden] { display: none; }
+.app-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; }
+.app-modal-backdrop { position: absolute; inset: 0; background: rgba(20, 27, 42, .55); backdrop-filter: blur(7px); animation: modal-fade .18s ease both; }
+.app-dialog { position: relative; width: min(920px, 94vw); max-height: min(780px, 90vh); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; color: #1e293b; background: #f7f9fc; border: 1px solid rgba(255,255,255,.82); border-radius: 18px; box-shadow: 0 28px 90px rgba(20, 31, 56, .3); animation: dialog-rise .24s ease both; }
+.app-dialog > header { min-height: 92px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px 18px; color: #fff; background: linear-gradient(125deg, #607eef, #7650ac); }
+.app-dialog > header small { display: block; color: rgba(255,255,255,.7); font-size: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.app-dialog > header h2 { margin: 6px 0 4px; font-size: 21px; }
+.app-dialog > header p { margin: 0; color: rgba(255,255,255,.78); font-size: 9px; line-height: 1.55; }
+.dialog-close { width: 34px; height: 34px; flex: none; color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.24); border-radius: 9px; font-size: 20px; line-height: 1; }
+.dialog-close:hover { background: rgba(255,255,255,.24); }
+.dialog-body { min-height: 280px; padding: 20px 24px 26px; overflow: auto; }
+.app-dialog > footer { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; background: #fff; border-top: 1px solid #e2e7ee; }
+.app-dialog > footer span { color: #8993a3; font-size: 8px; }
+.app-dialog > footer button, .dialog-primary { height: 33px; padding: 0 16px; color: #fff; background: #4c67d3; border: 1px solid #3e57bd; border-radius: 7px; font-size: 9px; font-weight: 800; }
+.dialog-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.dialog-metrics article { min-width: 0; padding: 15px; background: #fff; border: 1px solid #dfe5ee; border-radius: 10px; box-shadow: 0 5px 15px rgba(37, 51, 75, .05); }
+.dialog-metrics span, .dialog-metrics small { display: block; color: #8b95a5; font-size: 8px; }
+.dialog-metrics b { display: block; margin: 7px 0 4px; font-size: 17px; }
+.dialog-section { margin-top: 12px; padding: 16px; background: #fff; border: 1px solid #dfe5ee; border-radius: 10px; }
+.dialog-section h3 { margin: 0 0 7px; font-size: 13px; }
+.dialog-section p { margin: 0; color: #68768b; font-size: 9px; line-height: 1.75; }
+.dialog-section-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 12px; }
+.dialog-section-head p { margin-top: 4px; }
+.dialog-section-head button { height: 32px; padding: 0 11px; color: #405bc5; background: #edf2ff; border: 1px solid #ccd8ff; border-radius: 6px; font-size: 8px; font-weight: 800; }
+.dialog-table { overflow: hidden; background: #fff; border: 1px solid #e0e5ec; border-radius: 9px; }
+.dialog-table > div, .dialog-table > button { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(110px, 1.2fr) repeat(3, 1fr); align-items: center; gap: 12px; padding: 9px 13px; color: #2b3648; background: transparent; border: 0; border-bottom: 1px solid #e8ecf1; text-align: left; }
+.dialog-table > :last-child { border-bottom: 0; }
+.dialog-table > button:hover { background: #f0f4ff; }
+.dialog-table b { font-size: 9px; }
+.dialog-table span, .dialog-table strong { color: #758196; font-size: 8px; font-weight: 600; }
+.dialog-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dialog-card-grid article { position: relative; min-height: 170px; padding: 17px; background: #fff; border: 1px solid #dfe5ee; border-radius: 11px; }
+.dialog-card-grid small { color: #8d98a8; font-size: 8px; }
+.dialog-card-grid h3 { margin: 8px 0 13px; font-size: 14px; }
+.dialog-card-grid b { font-size: 16px; }
+.dialog-card-grid p { color: #738096; font-size: 9px; }
+.dialog-card-grid button { margin-top: 8px; padding: 7px 9px; color: #425fc7; background: #edf2ff; border: 1px solid #d0dbff; border-radius: 6px; font-size: 8px; }
+.dialog-card-grid article > span { position: absolute; right: 12px; bottom: 12px; color: #8691a1; font-size: 7px; }
+.choice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.choice-grid button { min-height: 52px; padding: 10px; color: #56647a; background: #fff; border: 1px solid #dbe2ec; border-radius: 9px; font-size: 10px; font-weight: 700; }
+.choice-grid button:hover, .choice-grid button.selected { color: #3c59c7; background: #edf2ff; border-color: #aebfff; }
+.dialog-ai { display: grid; grid-template-columns: .9fr 1.1fr; gap: 12px; }
+.dialog-ai > div { padding: 18px; background: #fff; border: 1px solid #dce3ed; border-radius: 11px; }
+.dialog-ai span { color: #5870ce; font-size: 8px; font-weight: 800; }
+.dialog-ai h3 { margin: 9px 0 7px; font-size: 17px; }
+.dialog-ai p { color: #6e7c91; font-size: 9px; line-height: 1.7; }
+.dialog-ai button { height: 34px; padding: 0 12px; color: #fff; background: #4f69d3; border: 1px solid #4058bd; border-radius: 6px; font-size: 9px; }
+.dialog-proof details, .knowledge-list details { padding: 12px 0; border-bottom: 1px solid #e5e9ef; }
+.dialog-proof details:first-child { padding-top: 0; }
+.dialog-proof details:last-child, .knowledge-list details:last-child { border-bottom: 0; }
+.dialog-proof summary, .knowledge-list summary { cursor: pointer; font-size: 9px; font-weight: 800; }
+.dialog-proof p, .knowledge-list p { color: #6d7b90; font-size: 9px; line-height: 1.7; }
+.dialog-search { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 13px 15px; color: #647187; background: #fff; border: 1px solid #dce3ed; border-radius: 9px; font-size: 9px; font-weight: 800; }
+.dialog-search input { height: 34px; padding: 0 10px; color: #2b3749; background: #f7f9fc; border: 1px solid #dfe5ed; border-radius: 6px; font: inherit; }
+.knowledge-list { margin-top: 10px; padding: 4px 15px; background: #fff; border: 1px solid #dce3ed; border-radius: 9px; }
+.knowledge-list summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.knowledge-list em { color: #8792a2; font-size: 8px; font-style: normal; font-weight: 500; }
+.api-status-list { display: grid; gap: 9px; margin-bottom: 12px; }
+.api-status-list article { display: grid; grid-template-columns: 12px 1fr; align-items: center; gap: 11px; padding: 14px; background: #fff; border: 1px solid #dfe5ee; border-radius: 9px; }
+.api-status-list i { width: 9px; height: 9px; background: #b9c0cb; border-radius: 50%; }
+.api-status-list article.online i { background: #35b779; box-shadow: 0 0 0 5px rgba(53,183,121,.1); }
+.api-status-list b, .api-status-list span { display: block; }
+.api-status-list b { font-size: 10px; }
+.api-status-list span { margin-top: 3px; color: #8490a1; font-size: 8px; }
+.record-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.record-actions button { height: 38px; color: #526078; background: #fff; border: 1px solid #dce3ed; border-radius: 8px; font-size: 9px; font-weight: 800; }
+.record-actions button:hover, .record-actions button.selected { color: #3e59c3; background: #edf2ff; border-color: #bdcaff; }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 720px) {
+  .app-modal { padding: 8px; }
+  .app-dialog { width: 100%; max-height: 94vh; border-radius: 12px; }
+  .app-dialog > header, .dialog-body, .app-dialog > footer { padding-left: 16px; padding-right: 16px; }
+  .dialog-metrics, .choice-grid { grid-template-columns: repeat(2, 1fr); }
+  .dialog-card-grid, .dialog-ai { grid-template-columns: 1fr; }
+  .dialog-table > div, .dialog-table > button { grid-template-columns: 1.1fr .8fr; }
+  .dialog-table > :is(div, button) > :nth-child(n+3) { display: none; }
+  .record-actions { grid-template-columns: 1fr; }
+}
+
+/* 06 · Automated alerts and subject details */
+.c6-shell { min-height: 980px; color: #1d2939; background: #f2f5f9; }
+.c6-head { min-height: 132px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 25px 30px; color: #fff; background: linear-gradient(120deg, #2f4bb4, #5a48a8 60%, #784ca8); }
+.c6-title small, .c6-card-head small, .tier-panel-head small, .subject-panel-head small { font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.c6-title small { color: rgba(255,255,255,.68); }
+.c6-title h1 { margin: 7px 0 5px; font-size: 25px; }
+.c6-title p { margin: 0; color: rgba(255,255,255,.75); font-size: 10px; }
+.c6-head-actions { display: flex; align-items: center; gap: 12px; }
+.c6-status { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,.76); font-size: 9px; white-space: nowrap; }
+.c6-status i { width: 8px; height: 8px; background: #b9bfce; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255,255,255,.1); }
+.c6-status.on i { background: #59d39a; box-shadow: 0 0 0 5px rgba(89,211,154,.16); }
+.auto-switch { min-width: 150px; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 12px; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 9px; font-size: 9px; font-weight: 800; }
+.auto-switch i { position: relative; width: 32px; height: 18px; flex: none; background: rgba(14,24,55,.4); border-radius: 999px; transition: .22s ease; }
+.auto-switch i::after { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; content: ""; background: #fff; border-radius: 50%; transition: .22s ease; }
+.auto-switch[aria-pressed="true"] { background: rgba(43,176,119,.24); border-color: rgba(131,236,188,.65); }
+.auto-switch[aria-pressed="true"] i { background: #35b779; }
+.auto-switch[aria-pressed="true"] i::after { transform: translateX(14px); }
+.c6-main { padding: 22px 26px 32px; }
+.c6-automation-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 13px; }
+.automation-control-card, .automation-log-card, .tier-panel, .subject-detail-panel { background: #fff; border: 1px solid #dbe2ec; border-radius: 12px; box-shadow: 0 7px 20px rgba(33,47,73,.05); }
+.automation-control-card, .automation-log-card { min-height: 260px; padding: 17px; }
+.c6-card-head, .tier-panel-head, .subject-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.c6-card-head small, .tier-panel-head small, .subject-panel-head small { color: #6a78ae; }
+.c6-card-head h2, .tier-panel-head h2, .subject-panel-head h2 { margin: 5px 0 0; font-size: 15px; }
+.c6-card-head > span, .c6-card-head > button { padding: 5px 8px; color: #6b7590; background: #f3f5f9; border: 1px solid #e1e6ee; border-radius: 6px; font-size: 8px; }
+.countdown-box { margin-top: 15px; padding: 14px; background: #edf2ff; border: 1px solid #d7e0ff; border-radius: 10px; }
+.countdown-box > span { color: #7180a4; font-size: 9px; }
+.countdown-box > b { display: block; margin: 5px 0 11px; color: #304ebc; font-size: 28px; letter-spacing: -.03em; }
+.countdown-box > i { height: 5px; display: block; overflow: hidden; background: #d9e1f5; border-radius: 99px; }
+.countdown-box > i em { width: 100%; height: 100%; display: block; background: #5270d9; border-radius: inherit; transition: width .25s linear; }
+.automation-controls { display: flex; align-items: flex-end; gap: 9px; margin-top: 11px; }
+.automation-controls label, .subject-toolbar label { display: flex; flex-direction: column; gap: 5px; color: #7b8799; font-size: 8px; }
+.automation-controls select, .subject-toolbar select, .subject-toolbar input { height: 34px; padding: 0 9px; color: #39465a; background: #fff; border: 1px solid #d8dfe9; border-radius: 7px; font-size: 9px; }
+.run-check-btn { height: 34px; padding: 0 13px; color: #fff; background: #415fc8; border: 1px solid #344fac; border-radius: 7px; font-size: 9px; font-weight: 800; }
+.automation-control-card > p { margin: 10px 0 0; color: #8a94a4; font-size: 8px; line-height: 1.6; }
+.trigger-log { max-height: 185px; margin-top: 12px; overflow-y: auto; border: 1px solid #e4e8ef; border-radius: 8px; }
+.log-empty { padding: 57px 15px; color: #98a1af; text-align: center; font-size: 9px; }
+.trigger-log-item { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 11px 12px; border-bottom: 1px solid #edf0f4; }
+.trigger-log-item:last-child { border-bottom: 0; }
+.trigger-log-item time { color: #8b95a5; font-size: 8px; }
+.trigger-log-item b { display: block; font-size: 9px; line-height: 1.45; }
+.trigger-log-item span { display: block; margin-top: 3px; color: #8993a2; font-size: 8px; }
+.trigger-log-item.alert { background: #fff8f2; }
+.tier-panel, .subject-detail-panel { margin-top: 13px; padding: 18px; }
+.tier-panel-head p, .subject-panel-head p { margin: 5px 0 0; color: #8792a3; font-size: 9px; }
+.tier-summary { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.tier-summary span { min-width: 58px; padding: 7px 9px; background: #f5f7fa; border: 1px solid #e1e6ed; border-radius: 7px; color: #69758a; font-size: 8px; text-align: center; }
+.tier-summary b { display: block; margin-top: 2px; color: #263247; font-size: 14px; }
+.tier-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+.tier-group { min-width: 0; overflow: hidden; background: #f8fafc; border: 1px solid #e2e7ee; border-radius: 10px; }
+.tier-group.red { background: #fff5f5; border-color: #f1d4d7; }
+.tier-group.yellow { background: #fffaf0; border-color: #ebdfc2; }
+.tier-group.green { background: #f2faf6; border-color: #d3eadf; }
+.tier-group-head { min-height: 47px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgba(125,139,158,.15); }
+.tier-group-head h3 { margin: 0; font-size: 10px; }
+.tier-group-head span { width: 22px; height: 22px; display: grid; place-items: center; color: #647187; background: rgba(255,255,255,.72); border: 1px solid rgba(126,140,160,.2); border-radius: 50%; font-size: 8px; font-weight: 800; }
+.tier-item { padding: 10px 12px; border-bottom: 1px solid rgba(125,139,158,.12); }
+.tier-item:last-child { border-bottom: 0; }
+.tier-item > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tier-item b { font-size: 10px; }
+.tier-item strong { font-size: 11px; }
+.tier-item p { margin: 5px 0 4px; color: #6f7b8e; font-size: 8px; line-height: 1.5; }
+.tier-item small { color: #929ba8; font-size: 7px; }
+.tier-empty { padding: 23px 12px; color: #a0a8b4; text-align: center; font-size: 8px; }
+.subject-panel-head > span { padding: 6px 9px; color: #54637a; background: #f3f5f8; border: 1px solid #e0e5ec; border-radius: 7px; font-size: 8px; }
+.subject-toolbar { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; padding: 11px; background: #f6f8fa; border: 1px solid #e6eaf0; border-radius: 9px; }
+.subject-search { flex: 1; }
+.subject-search input { width: 100%; }
+.subject-table-wrap { margin-top: 11px; overflow: auto; border: 1px solid #dfe4eb; border-radius: 9px; }
+.subject-detail-table { width: 100%; min-width: 1050px; border-collapse: collapse; background: #fff; font-size: 8px; }
+.subject-detail-table th, .subject-detail-table td { padding: 10px 11px; border-bottom: 1px solid #e9edf2; text-align: right; white-space: nowrap; }
+.subject-detail-table th:first-child, .subject-detail-table td:first-child, .subject-detail-table th:nth-child(2), .subject-detail-table td:nth-child(2), .subject-detail-table th:nth-child(3), .subject-detail-table td:nth-child(3) { text-align: left; }
+.subject-detail-table thead th { position: relative; color: #6e7a8e; background: #f3f6fa; cursor: pointer; user-select: none; }
+.subject-detail-table thead th::after { margin-left: 5px; content: "↕"; color: #a4adba; }
+.subject-detail-table thead th.sorted[data-direction="asc"]::after { content: "↑"; color: #425fc8; }
+.subject-detail-table thead th.sorted[data-direction="desc"]::after { content: "↓"; color: #425fc8; }
+.subject-detail-table tbody tr:hover { background: #f5f8ff; }
+.subject-product { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.tier-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 78px; padding: 5px 7px; border: 1px solid #dfe4eb; border-radius: 999px; color: #687489; background: #f6f8fa; font-size: 7px; font-weight: 800; }
+.tier-badge.red { color: #a43e48; background: #fff0f1; border-color: #f0ccd0; }
+.tier-badge.yellow { color: #927020; background: #fff8df; border-color: #eadca8; }
+.tier-badge.green { color: #267557; background: #eaf7f0; border-color: #c8e7d8; }
+.tier-badge.none, .tier-badge.untiered { color: #707b8d; background: #f1f3f6; }
+.automation-toast { position: fixed; z-index: 1200; top: 88px; right: 22px; width: min(380px, calc(100vw - 32px)); display: grid; grid-template-columns: 10px 1fr; gap: 12px; padding: 14px 16px; color: #fff; background: #1e293b; border: 1px solid #46526a; border-radius: 11px; box-shadow: 0 18px 40px rgba(15,23,42,.28); opacity: 0; transform: translateX(calc(100% + 34px)); pointer-events: none; transition: opacity .3s ease, transform .36s cubic-bezier(.2,.8,.2,1); }
+.automation-toast.show { opacity: 1; transform: translateX(0); }
+.automation-toast i { width: 9px; height: 9px; margin-top: 4px; background: #65d39d; border-radius: 50%; box-shadow: 0 0 0 5px rgba(101,211,157,.12); }
+.automation-toast.alert i { background: #f08080; box-shadow: 0 0 0 5px rgba(240,128,128,.13); }
+.automation-toast b, .automation-toast span { display: block; }
+.automation-toast b { font-size: 11px; }
+.automation-toast span { margin-top: 4px; color: #c5cfdd; font-size: 9px; line-height: 1.5; }
+
+@media (max-width: 980px) {
+  .c6-head, .c6-card-head, .tier-panel-head, .subject-panel-head { align-items: flex-start; flex-direction: column; }
+  .c6-automation-grid { grid-template-columns: 1fr; }
+  .tier-groups { grid-template-columns: repeat(2, 1fr); }
+  .tier-summary { justify-content: flex-start; }
+}
+
+@media (max-width: 620px) {
+  .c6-head { padding: 20px 16px; }
+  .c6-head-actions, .automation-controls, .subject-toolbar { width: 100%; align-items: stretch; flex-direction: column; }
+  .auto-switch, .run-check-btn { width: 100%; justify-content: center; }
+  .c6-main { padding: 13px 10px 22px; }
+  .tier-groups { grid-template-columns: 1fr; }
+  .automation-toast { top: 76px; right: 10px; }
+}
+
+/* 07–08 · Data governance and knowledge base */
+.governance-shell { min-height: 940px; color: #1d2939; background: #f2f5f9; }
+.governance-head { min-height: 132px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 25px 30px; color: #fff; background: linear-gradient(120deg, #274db2, #4776d5 58%, #5e54bb); }
+.knowledge-head { background: linear-gradient(120deg, #263f75, #3f5e9b 56%, #6254a6); }
+.governance-head small, .kb-section-head small { font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.governance-head small { color: rgba(255,255,255,.68); }
+.governance-head h1 { margin: 7px 0 5px; font-size: 25px; }
+.governance-head p { max-width: 700px; margin: 0; color: rgba(255,255,255,.75); font-size: 10px; line-height: 1.6; }
+.status-legend, .knowledge-jump { display: flex; align-items: center; gap: 7px; padding: 6px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; }
+.status-legend span { position: relative; padding: 8px 10px 8px 23px; color: rgba(255,255,255,.86); background: rgba(255,255,255,.08); border-radius: 7px; font-size: 8px; white-space: nowrap; }
+.status-legend span::before { position: absolute; top: 50%; left: 9px; width: 7px; height: 7px; content: ""; background: #b8bfcc; border-radius: 50%; transform: translateY(-50%); }
+.status-legend span.partial::before { background: #e0b751; }
+.status-legend span.live::before { background: #50c88e; }
+.governance-main { padding: 22px 26px 32px; }
+.ingest-overview { min-height: 78px; display: grid; grid-template-columns: 185px 1fr; align-items: center; gap: 18px; padding: 14px 17px; background: #fff; border: 1px solid #dce3ed; border-radius: 11px; box-shadow: 0 7px 20px rgba(33,47,73,.04); }
+.ingest-overview > div { padding-right: 18px; border-right: 1px solid #e5e9ef; }
+.ingest-overview small, .ingest-overview b, .ingest-overview span { display: block; }
+.ingest-overview small { color: #8792a3; font-size: 8px; }
+.ingest-overview b { margin: 4px 0; color: #3658c0; font-size: 21px; }
+.ingest-overview span { color: #9aa3af; font-size: 7px; }
+.ingest-overview p { margin: 0; color: #6f7c90; font-size: 9px; line-height: 1.7; }
+.ingest-overview strong { color: #334155; }
+.ingest-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 13px; }
+.ingest-card { min-width: 0; min-height: 390px; display: flex; flex-direction: column; padding: 18px; background: #fff; border: 1px solid #dce3ed; border-radius: 12px; box-shadow: 0 7px 20px rgba(33,47,73,.04); }
+.ingest-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.task-number { width: 34px; height: 34px; display: grid; place-items: center; color: #4763c5; background: #edf2ff; border: 1px solid #d5defb; border-radius: 9px; font-size: 9px; font-weight: 900; }
+.ingest-status { padding: 6px 9px; border-radius: 999px; font-size: 8px; font-weight: 800; white-space: nowrap; }
+.ingest-status.none { color: #6d7787; background: #f0f2f5; border: 1px solid #dfe3e8; }
+.ingest-status.partial { color: #83641a; background: #fff7dc; border: 1px solid #ead99f; }
+.ingest-status.live { color: #247253; background: #eaf7f0; border: 1px solid #c6e5d6; }
+.ingest-card > small { display: block; margin-top: 19px; color: #6577ac; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
+.ingest-card h2 { min-height: 46px; margin: 7px 0 13px; font-size: 16px; line-height: 1.45; }
+.ingest-card dl { margin: 0; padding: 0; border-top: 1px solid #e7ebf0; }
+.ingest-card dl div { display: grid; grid-template-columns: 70px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf0f4; }
+.ingest-card dt { color: #8a95a5; font-size: 8px; }
+.ingest-card dd { margin: 0; color: #465267; font-size: 9px; line-height: 1.55; }
+.ingest-evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+.ingest-evidence[hidden] { display: none; }
+.ingest-evidence div { padding: 10px; background: #f6f8fb; border: 1px solid #e4e8ef; border-radius: 8px; }
+.ingest-evidence span, .ingest-evidence b { display: block; }
+.ingest-evidence span { color: #8d97a6; font-size: 7px; }
+.ingest-evidence b { margin-top: 5px; font-size: 10px; }
+.ingest-note { margin: 12px 0 0; color: #788498; font-size: 8px; line-height: 1.65; }
+.internal-route-btn { min-height: 34px; margin-top: auto; padding: 0 11px; color: #3d5cc7; background: #eef3ff; border: 1px solid #cfdaff; border-radius: 7px; font-size: 8px; font-weight: 800; }
+.internal-route-btn:hover { background: #e2eaff; }
+.truth-principle { display: flex; align-items: center; gap: 15px; margin-top: 13px; padding: 15px 17px; color: #675b37; background: #fff9e9; border: 1px solid #e9dcb6; border-radius: 11px; }
+.truth-principle > span { flex: none; padding: 7px 9px; color: #7b6320; background: #f3e3a9; border-radius: 7px; font-size: 8px; font-weight: 900; }
+.truth-principle h3 { margin: 0 0 4px; font-size: 11px; }
+.truth-principle p { margin: 0; color: #83785b; font-size: 8px; }
+
+.knowledge-jump button { height: 31px; padding: 0 10px; color: rgba(255,255,255,.86); background: transparent; border: 1px solid transparent; border-radius: 6px; font-size: 8px; white-space: nowrap; }
+.knowledge-jump button:hover { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.18); }
+.knowledge-main { display: grid; grid-template-columns: .72fr 1.28fr; gap: 13px; align-items: start; }
+.kb-section { scroll-margin-top: 90px; background: #fff; border: 1px solid #dce3ed; border-radius: 12px; box-shadow: 0 7px 20px rgba(33,47,73,.04); overflow: hidden; }
+.kb-directory { grid-row: span 2; }
+#kb-metrics, #kb-cases { grid-column: 1 / -1; }
+.kb-section-head { min-height: 72px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 15px 17px; border-bottom: 1px solid #e6eaf0; }
+.kb-section-head small { color: #6678b0; }
+.kb-section-head h2 { margin: 5px 0 0; font-size: 15px; }
+.kb-section-head p { margin: 5px 0 0; color: #8993a2; font-size: 8px; line-height: 1.55; }
+.kb-section-head > span { flex: none; padding: 6px 8px; color: #617086; background: #f4f6f9; border: 1px solid #e1e6ed; border-radius: 6px; font-size: 8px; }
+.directory-tree { padding: 17px; }
+.tree-root { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; color: #fff; background: #334f8a; border-radius: 9px; }
+.tree-root b { font-size: 12px; }
+.tree-root span { color: #dbe5ff; font-size: 8px; }
+.tree-node { position: relative; min-height: 74px; display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 11px; margin: 10px 0 0 22px; padding: 12px 12px; background: #f7f9fc; border: 1px solid #e1e6ee; border-radius: 9px; }
+.tree-node::before { position: absolute; top: -12px; left: -15px; width: 15px; height: 49px; content: ""; border-left: 1px solid #cad3e0; border-bottom: 1px solid #cad3e0; border-bottom-left-radius: 6px; }
+.tree-node i { width: 9px; height: 9px; background: #55bd8b; border-radius: 50%; box-shadow: 0 0 0 4px rgba(85,189,139,.1); }
+.tree-node.pending i { background: #d5ad4e; box-shadow: 0 0 0 4px rgba(213,173,78,.12); }
+.tree-node b { font-size: 10px; }
+.tree-node p { margin: 5px 0 0; color: #7d899b; font-size: 8px; line-height: 1.55; }
+.tree-node > span { padding: 5px 7px; color: #39785d; background: #eaf7f0; border-radius: 999px; font-size: 7px; }
+.tree-node.pending > span { color: #846620; background: #fff5d8; }
+.kb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 15px; background: #f8f9fb; border-bottom: 1px solid #e6eaf0; }
+.kb-toolbar label { flex: 1; display: flex; align-items: center; gap: 9px; color: #718096; font-size: 8px; }
+.kb-toolbar input { width: min(260px, 100%); height: 32px; padding: 0 9px; color: #334155; background: #fff; border: 1px solid #d8dfe8; border-radius: 6px; font: inherit; }
+.kb-toolbar > span { color: #8994a5; font-size: 8px; }
+.kb-table-wrap { overflow-x: auto; }
+.kb-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 8px; }
+.kb-table th, .kb-table td { padding: 11px 13px; border-bottom: 1px solid #e8ecf1; text-align: left; line-height: 1.55; }
+.kb-table thead th { color: #657287; background: #f2f5f9; font-weight: 800; }
+.kb-table tbody th { color: #29364a; font-weight: 800; }
+.kb-table tbody td { color: #647186; }
+.rule-table td:first-child { color: #3f5fc5; font-weight: 800; }
+.rule-logic.incomplete { color: #83651d; }
+.rule-logic.invalid { color: #9b4c52; }
+.kb-empty-row td { padding: 32px; color: #929cab; text-align: center; }
+.kb-footnote { margin: 0; padding: 12px 15px; color: #806b3d; background: #fff9e9; border-top: 1px solid #eee1be; font-size: 8px; line-height: 1.6; }
+.metric-definition-table td:nth-child(2) { color: #334f9d; font-weight: 700; }
+.case-library { padding: 16px; }
+.case-empty { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px; color: #7c8798; background: #f7f9fc; border: 1px dashed #ccd4df; border-radius: 9px; text-align: center; }
+.case-empty b { color: #4c596e; font-size: 12px; }
+.case-empty p { margin: 7px 0 0; font-size: 9px; }
+.case-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.case-grid article { padding: 14px; background: #f8fafc; border: 1px solid #e1e6ed; border-radius: 9px; }
+.case-grid h3 { margin: 0 0 9px; font-size: 11px; }
+.case-grid p { margin: 6px 0 0; color: #6f7c90; font-size: 8px; line-height: 1.6; }
+.case-grid p b { color: #455269; }
+
+@media (max-width: 1080px) {
+  .governance-head { align-items: flex-start; flex-direction: column; }
+  .ingest-card-grid { grid-template-columns: 1fr; }
+  .ingest-card { min-height: auto; }
+  .internal-route-btn { margin-top: 15px; }
+  .knowledge-main { grid-template-columns: 1fr; }
+  .kb-directory, #kb-metrics, #kb-cases { grid-column: auto; grid-row: auto; }
+}
+
+@media (max-width: 680px) {
+  .governance-head { padding: 20px 16px; }
+  .status-legend, .knowledge-jump { width: 100%; overflow-x: auto; }
+  .governance-main { padding: 13px 10px 22px; }
+  .ingest-overview { grid-template-columns: 1fr; }
+  .ingest-overview > div { padding: 0 0 10px; border-right: 0; border-bottom: 1px solid #e5e9ef; }
+  .truth-principle { align-items: flex-start; }
+  .kb-section-head, .kb-toolbar { align-items: flex-start; flex-direction: column; }
+  .kb-toolbar label { width: 100%; align-items: flex-start; flex-direction: column; }
+  .kb-toolbar input { width: 100%; }
+  .case-grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body data-backend="offline">
+  <header class="gallery-bar">
+    <div class="gallery-title">
+      <span class="gallery-logo">W</span>
+      <div><strong>万相台智能看板</strong><small>实时数据 · T-1 历史 · 可溯源 AI 策略</small></div>
+    </div>
+    <nav class="concept-tabs" aria-label="UI 方案切换">
+      <button class="active" data-target="concept-1"><b>01</b><span>投放总览</span></button>
+      <button data-target="concept-2"><b>02</b><span>策略工作台</span></button>
+      <button data-target="concept-3"><b>03</b><span>管理摘要</span></button>
+      <button data-target="concept-4"><b>04</b><span>实时监测</span></button>
+      <button data-target="concept-5"><b>05</b><span>证据决策</span></button>
+      <button data-target="concept-6"><b>06</b><span>自动预警</span></button>
+      <button data-target="concept-7"><b>07</b><span>数据接入</span></button>
+      <button data-target="concept-8"><b>08</b><span>知识库</span></button>
+    </nav>
+    <div class="prototype-control">
+      <span class="backend-state"><i></i><b data-backend-label>后端未连接</b></span>
+      <button class="simulate-btn" data-toggle-backend>模拟连接内网后端</button>
+    </div>
+  </header>
+
+  <div class="network-banner" role="status" aria-live="polite">
+    <b>实时功能当前仅限内网/本机可用</b>
+    <span>历史数据看板不受影响；当前演示不包含任何 API 密钥。</span>
+    <button data-toggle-backend>切换为已连接演示</button>
+  </div>
+
+  <main class="gallery-stage">
+    <!-- 01 · 完整投放经营总览 -->
+    <article class="concept-screen active" id="concept-1" aria-label="完整投放经营总览">
+      <div class="c1-shell">
+        <aside class="c1-side">
+          <div class="product-brand"><span>W</span><div><b>万相台</b><small>智能投放数据中心</small></div></div>
+          <p class="nav-cap">分析工作台</p>
+          <button class="side-link selected">投放总览 <span>实时</span></button>
+          <button class="side-link">T-1 历史</button>
+          <button class="side-link">推广场景</button>
+          <button class="side-link">主体与计划</button>
+          <button class="side-link">全店费用</button>
+          <button class="side-link">AI 策略 <span>2</span></button>
+          <p class="nav-cap">知识与系统</p>
+          <button class="side-link">规则库 / 案例库</button>
+          <button class="side-link">接口状态</button>
+          <div class="source-box">
+            <b>数据源</b>
+            <p><i class="source-dot live-dot"></i>实时 API <span data-source-status>等待后端</span></p>
+            <p><i class="source-dot ok"></i>dashboard-data.json <span>已加载</span></p>
+            <p><i class="source-dot ok"></i>Chroma 知识库 <span>后端访问</span></p>
+          </div>
+        </aside>
+
+        <section class="c1-main">
+          <section class="performance-hero">
+            <div>
+              <small>WANXIANGTAI PERFORMANCE CENTER</small>
+              <h1>万相台投放数据看板</h1>
+              <p>历史数据：2026-07-08 至 2026-07-14 · 更新于 2026-07-15 07:33:12</p>
+            </div>
+            <div class="performance-modes" aria-label="数据视图">
+              <button class="active">品类看板</button>
+              <button>商品主体</button>
+              <span>70 条记录</span>
+            </div>
+          </section>
+
+          <section class="dashboard-filters" aria-label="看板筛选">
+            <label>开始日期 <input type="date" value="2026-07-08" /></label>
+            <label>结束日期 <input type="date" value="2026-07-14" /></label>
+            <label>品类 <select><option>全部品类</option><option>NB</option><option>平板</option><option>服务</option></select></label>
+            <div class="period-switch" aria-label="快捷日期">
+              <button data-period="今天">今天</button>
+              <button class="active" data-period="近7天">近7天</button>
+              <button data-period="近30天">近30天</button>
+              <button data-period="近90天">近90天</button>
+              <button data-period="全部">全部</button>
+            </div>
+            <span>环比：2026-07-01 至 2026-07-07</span>
+          </section>
+
+          <div class="freshness-strip">
+            <span class="live-state"><i></i><b data-refresh-text>实时数据等待连接</b></span>
+            <p>历史指标来自 dashboard-data.json 实际聚合；实时指标连接后端后每 5 秒更新。</p>
+            <button class="refresh-btn">刷新数据</button>
+          </div>
+
+          <section class="core-kpis" aria-label="核心投放指标">
+            <article class="kpi-card tone-coral"><span>花费</span><b>¥77.19万</b><small class="good">下降 28.9% 环比</small></article>
+            <article class="kpi-card tone-teal"><span>总成交金额</span><b>¥1,990.85万</b><small class="good">下降 39.3% 环比</small></article>
+            <article class="kpi-card tone-blue"><span>点击率</span><b>5.86%</b><small class="risk">上升 0.28pp 环比</small></article>
+            <article class="kpi-card tone-cyan"><span>直接 ROI</span><b>18.48</b><small class="good">下降 2.68 环比</small></article>
+            <article class="kpi-card tone-green"><span>总 ROI</span><b>25.79</b><small class="good">下降 4.41 环比</small></article>
+            <article class="kpi-card tone-gold"><span>CPC</span><b>¥0.84</b><small class="risk">上升 19.0% 环比</small></article>
+          </section>
+
+          <section class="panel whole-store-panel">
+            <div class="panel-head whole-store-head">
+              <div><h3>全店费用与费率</h3><p>独立于品类展示，所有费率统一以全店剔退销售额为分母</p></div>
+              <div class="denominator-chip"><span>全店剔退销售额</span><b>¥3,978.60万</b></div>
+            </div>
+            <div class="whole-store-kpis">
+              <article><span>品专费用</span><b>¥28.60万</b><strong>全店费率 0.72%</strong><small>费用 ÷ 全店剔退销售额</small></article>
+              <article><span>内容费用</span><b>¥18.92万</b><strong>全店费率 0.48%</strong><small>不分摊到品类</small></article>
+              <article><span>直播费用</span><b>¥35.44万</b><strong>全店费率 0.89%</strong><small>不分摊到品类</small></article>
+              <article class="emphasis"><span>内容经营费用合计</span><b>¥82.96万</b><strong>全店费率 2.09%</strong><small>品专 + 内容 + 直播</small></article>
+              <article class="overall-rate"><span>整体投放花费费率</span><b>3.68%</b><strong>¥146.32万</strong><small>万相台 + 淘客 + 热浪</small></article>
+            </div>
+            <div class="channel-rate-layout">
+              <div class="channel-rate-table">
+                <div class="rate-row rate-header"><span>渠道</span><span>费用</span><span>占整体投放</span><span>全店费率</span></div>
+                <div class="rate-row"><b>万相台</b><span>¥77.19万</span><span><i style="--rate-width:52.8%"></i>52.8%</span><strong>1.94%</strong></div>
+                <div class="rate-row"><b>淘客</b><span>¥42.75万</span><span><i style="--rate-width:29.2%"></i>29.2%</span><strong>1.07%</strong></div>
+                <div class="rate-row"><b>热浪</b><span>¥26.38万</span><span><i style="--rate-width:18%"></i>18.0%</span><strong>0.66%</strong></div>
+              </div>
+              <div class="fee-insight">
+                <span>费率观察</span>
+                <b>万相台仍是主要投放费用来源</b>
+                <p>占整体投放费用 52.8%，全店费率 1.94%。当前仅做全店口径展示，不按品类分摊内容、直播或品专费用。</p>
+                <small>演示数据 · 接口接入后替换为实际金额</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="strategy-band strategy-operations" id="strategy-1">
+            <div class="strategy-intro">
+              <span>AI 投放策略</span><h3>推广总结与可溯源建议</h3>
+              <p>结合实时数据、T-1 历史、全店费率和 Chroma 规则/案例生成。每条结论必须有规则 ID 或案例 ID。</p>
+              <div class="strategy-guardrails"><span>不自动执行</span><span>人工审核</span><span>引用覆盖率 100%</span></div>
+              <button class="primary-btn generate-btn" data-generate-strategy disabled>生成 AI 策略</button>
+            </div>
+            <div class="strategy-output empty" data-strategy-output>
+              <div class="empty-strategy"><b>历史洞察已就绪，实时策略等待连接</b><span>连接后端后，将使用实时摘要检索规则库与案例库。</span></div>
+              <div class="generated-strategy">
+                <div class="strategy-main"><small>高优先级 · 人工审核</small><b>先定位关键词推广中的低效计划，再复核整体投放费率</b><p>花费与成交同步下降，但点击率和 CPC 上升；建议先检查命中计划，不对全部品类统一降额，并同步观察万相台全店费率。</p></div>
+                <div class="matched-docs">
+                  <span>引用依据 · 2 条</span>
+                  <details><summary><b>规则 RULE-017</b><em>相似度 0.94</em></summary><p>当同一推广场景连续多个观察周期投产下降时，优先定位具体主体与计划，禁止直接对全账户统一降额。</p></details>
+                  <details><summary><b>案例 CASE-284</b><em>相似度 0.89</em></summary><p>某家居类目在关键词推广消耗上升但成交未同步时，暂停两个低效计划后观察，其他场景保持稳定。</p></details>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel historical-summary">
+            <div class="panel-head"><div><h3>推广总结与建议</h3><p>T-1 历史聚合 · 不依赖实时后端</p></div><span>2026-07-08 至 2026-07-14</span></div>
+            <div class="summary-lines">
+              <p><b>整体表现</b>总花费 ¥77.19万，总成交 ¥1,990.85万，整体 ROI 25.79；花费下降 28.9%，成交下降 39.3%。</p>
+              <p><b>高效品类</b>NB 的 ROI 57.14、花费 ¥20.28万，建议保持稳定并优先检查扩量空间。</p>
+              <p><b>待优化品类</b>“其他”ROI 0.26、花费 ¥628，建议暂停或降低预算，复核落地页和关键词匹配度。</p>
+              <p><b>流量质量</b>整体点击率 5.86%，展现 15,767,785、点击 923,392，CPC ¥0.84。</p>
+            </div>
+          </section>
+
+          <section class="panel main-trend-panel">
+            <div class="panel-head"><div><h3>每日花费与总成交趋势</h3><p>records 按日期 groupby + sum 的实际聚合结果</p></div><span>花费 / 总成交</span></div>
+            <canvas id="chart-c1" aria-label="每日花费与总成交趋势"></canvas>
+          </section>
+
+          <div class="performance-chart-grid">
+            <section class="panel roi-trend-panel">
+              <div class="panel-head"><div><h3>每日 ROI 趋势</h3><p>直接 ROI 与总 ROI</p></div><span>近 7 日</span></div>
+              <canvas id="chart-c1-roi" aria-label="每日 ROI 趋势"></canvas>
+            </section>
+            <section class="panel scenario-share-panel">
+              <div class="panel-head"><div><h3>推广场景花费占比</h3><p>categoryScenarioRecords 实际聚合</p></div><span>3 个场景</span></div>
+              <div class="donut-wrap">
+                <canvas id="chart-c1-share" aria-label="推广场景花费占比"></canvas>
+                <div class="donut-legend">
+                  <span><i class="legend-blue"></i>关键词推广 <b>50.8%</b></span>
+                  <span><i class="legend-green"></i>货品全站推广 <b>39.7%</b></span>
+                  <span><i class="legend-gold"></i>人群推广 <b>9.5%</b></span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel category-table-panel">
+            <div class="panel-head"><div><h3>品类效果明细</h3><p>所有金额与指标均来自原始明细实际聚合，不做费用比例分摊</p></div><button data-export-view>导出当前视图</button></div>
+            <div class="data-table-wrap">
+              <table class="performance-table">
+                <thead><tr><th>品类</th><th>花费</th><th>总成交金额</th><th>ROI</th><th>点击率</th><th>转化率</th><th>CPC</th></tr></thead>
+                <tbody>
+                  <tr><th>NB</th><td>¥20.28万</td><td>¥1,158.57万</td><td class="positive">57.14</td><td>7.24%</td><td>0.49%</td><td>¥0.65</td></tr>
+                  <tr><th>平板</th><td>¥18.58万</td><td>¥398.65万</td><td class="positive">21.46</td><td>5.78%</td><td>0.79%</td><td>¥0.79</td></tr>
+                  <tr><th>服务</th><td>¥16.30万</td><td>¥88.68万</td><td class="positive">5.44</td><td>6.05%</td><td>8.06%</td><td>¥1.12</td></tr>
+                  <tr><th>IP</th><td>¥10.33万</td><td>¥76.63万</td><td class="positive">7.42</td><td>5.66%</td><td>3.31%</td><td>¥1.19</td></tr>
+                  <tr><th>手机</th><td>¥4.51万</td><td>¥40.18万</td><td class="positive">8.90</td><td>2.55%</td><td>0.35%</td><td>¥1.00</td></tr>
+                  <tr><th>DT</th><td>¥3.47万</td><td>¥185.23万</td><td class="positive">53.41</td><td>5.75%</td><td>0.85%</td><td>¥0.75</td></tr>
+                  <tr><th>选件</th><td>¥2.22万</td><td>¥26.54万</td><td class="positive">11.95</td><td>6.84%</td><td>5.30%</td><td>¥0.62</td></tr>
+                  <tr><th>显示器</th><td>¥1.34万</td><td>¥15.66万</td><td class="positive">11.69</td><td>4.80%</td><td>1.11%</td><td>¥0.85</td></tr>
+                  <tr><th>SIOT</th><td>¥903</td><td>¥6,782</td><td class="positive">7.51</td><td>4.02%</td><td>1.05%</td><td>¥1.18</td></tr>
+                  <tr><th>其他</th><td>¥628</td><td>¥162</td><td class="negative">0.26</td><td>4.87%</td><td>2.12%</td><td>¥2.66</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </div>
+    </article>
+
+    <!-- 02 · 策略工作台 -->
+    <article class="concept-screen" id="concept-2" aria-label="AI 策略工作台方案">
+      <div class="c2-shell">
+        <aside class="c2-rail"><div class="rail-logo">W</div><button class="active">总览</button><button>T-1</button><button>实时</button><button>AI</button><span></span><button>KB</button></aside>
+        <section class="c2-main">
+          <header class="c2-head">
+            <div><small>WANXIANGTAI AI COPILOT</small><h1>今天应该先处理什么？</h1><p>把实时数据摘要交给 AI，只返回有规则 ID 或案例 ID 支撑的建议。</p></div>
+            <div class="c2-actions"><button>全部类目</button><button>全部场景</button><button class="green-btn generate-btn" data-generate-strategy disabled>重新生成策略</button></div>
+          </header>
+          <div class="inline-offline"><i></i><span data-inline-status>后端离线：策略生成与实时指标暂不可用，T-1 数据可正常浏览。</span></div>
+          <div class="c2-summary">
+            <div><span>T-1 成交金额</span><b>¥399,042</b><small>dashboard-data.json</small></div>
+            <div><span>实时消耗</span><b data-live="cost">—</b><small data-live-note>等待 /api/realtime</small></div>
+            <div><span>实时投产比</span><b data-live="roi">—</b><small data-live-note>等待 API 原始值</small></div>
+          </div>
+          <div class="c2-workspace">
+            <section class="recommendation-feed">
+              <div class="feed-head"><div><h2>策略队列</h2><p>仅展示有证据引用的结果</p></div><span data-strategy-count>0 待审核</span></div>
+              <div class="queue-empty" data-queue-empty><b>等待生成</b><p>连接后端后，用当前实时数据摘要检索规则库与案例库。</p></div>
+              <button class="recommendation selected strategy-result" hidden><span class="priority high">高</span><div><small>关键词推广 · RULE-017</small><b>先定位异常计划，不做全局降额</b><p>实时消耗增速与成交增速出现背离。</p></div><strong>0.94</strong></button>
+              <button class="recommendation strategy-result" hidden><span class="priority medium">中</span><div><small>货品全站推广 · CASE-284</small><b>保持稳定计划，延后观察</b><p>相似案例显示过早调整会干扰其他场景。</p></div><strong>0.89</strong></button>
+              <div class="mini-trend"><div><b>T-1 近 7 日 ROI</b><span>3.42</span></div><canvas id="chart-c2"></canvas></div>
+            </section>
+            <section class="recommendation-detail">
+              <div class="detail-kicker"><span>AI 策略详情</span><small data-strategy-time>尚未生成</small></div>
+              <h2 data-detail-title>等待实时数据与知识检索</h2>
+              <p class="detail-lead" data-detail-copy>系统会先调用 /api/realtime 获取当前摘要，再由后端检索 Chroma。前端只接收策略文本与 matched_docs，不接触任何密钥。</p>
+              <div class="action-proposal"><span>生成边界</span><b>只依据 matched_docs 输出结论</b><small>如果没有检索结果，原样显示“当前没有可参考的规则或案例，建议人工判断”。</small></div>
+              <div class="evidence evidence-placeholder" data-detail-evidence><span>引用文档</span><button>生成后显示规则 ID</button><button>生成后显示案例 ID</button></div>
+              <div class="human-note"><b>需要人工审核</b><span>系统不会自动修改万相台账户。</span></div>
+              <div class="detail-actions"><button>复制摘要</button><button>暂不处理</button><button class="green-btn adopt-btn">标记为已采纳</button></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <!-- 03 · 管理摘要 -->
+    <article class="concept-screen" id="concept-3" aria-label="管理层摘要方案">
+      <div class="c3-shell">
+        <header class="c3-nav"><div class="c3-brand">万相台智能经营 <span>EXECUTIVE</span></div><nav><button class="active">摘要</button><button>类目</button><button>场景</button><button>AI 决策</button></nav><div><button>全部类目</button><span data-refresh-text>实时数据等待连接</span></div></header>
+        <main class="c3-main">
+          <section class="executive-hero">
+            <div><small>今日投放摘要</small><h1 data-executive-title>历史数据稳定可用，<br />实时判断等待内网后端。</h1><p data-executive-copy>T-1 共聚合 3 个推广场景、248 个投放主体。所有数字来自原始明细实际求和，没有比例推算或分摊。</p><button class="dark-btn generate-btn" data-generate-strategy disabled>生成管理层策略摘要</button></div>
+            <div class="score-ring"><b data-live="health">—</b><span>实时健康度</span><small data-live-note>等待 API</small></div>
+          </section>
+          <section class="executive-metrics">
+            <div><span>T-1 消耗</span><b>¥116,680</b><small>records.cost</small></div>
+            <div><span>T-1 成交金额</span><b>¥399,042</b><small>records.totalSales</small></div>
+            <div><span>T-1 订单</span><b>3,279</b><small>records.orders</small></div>
+            <div><span>实时投产比</span><b data-live="roi">—</b><small data-live-note>等待 /api/realtime</small></div>
+          </section>
+          <div class="executive-grid">
+            <section class="executive-chart"><div class="panel-head"><div><h3>T-1 历史趋势</h3><p>近 7 日 · 由 records 按日期实际聚合</p></div><button>消耗 / 成交</button></div><canvas id="chart-c3"></canvas></section>
+            <section class="executive-ai" data-executive-ai>
+              <span>AI 决策摘要</span><h2>等待生成策略</h2><p>实时后端在线后，结合当前投放摘要检索规则和案例，再生成带引用的管理层建议。</p>
+              <div class="decision-line"><small>安全边界</small><b>无 matched_docs，不输出无出处的经营结论</b></div>
+              <div class="decision-proof"><span>规则 ID</span><span>案例 ID</span><span>人工审核</span></div>
+              <button class="dark-btn generate-btn" data-generate-strategy disabled>生成策略</button>
+            </section>
+          </div>
+          <section class="channel-summary"><div class="panel-head"><div><h3>T-1 推广场景摘要</h3><p>categoryScenarioRecords · 实际聚合</p></div><button>查看主体明细</button></div><div class="channel-bars"><div><span>货品全站推广</span><i style="--value:88%"></i><b>ROI 3.76</b></div><div><span>人群推广</span><i style="--value:67%"></i><b>ROI 3.41</b></div><div><span>关键词推广</span><i style="--value:46%"></i><b>ROI 2.58</b></div><div><span>未分类</span><i class="risk" style="--value:7%"></i><b>待完善映射</b></div></div></section>
+        </main>
+      </div>
+    </article>
+
+    <!-- 04 · 实时监测 -->
+    <article class="concept-screen" id="concept-4" aria-label="实时监测方案">
+      <div class="c4-shell">
+        <header class="c4-head"><div class="c4-brand"><b>LIVE</b><span>万相台实时监测</span></div><div class="c4-state"><i></i><span data-monitor-state>等待后端连接</span><span data-refresh-text>未开始轮询</span></div><div><button>全部类目</button><button>全部场景</button><button class="amber-btn refresh-btn">立即刷新</button></div></header>
+        <main class="c4-main">
+          <div class="incident-title"><div><small>REALTIME MONITORING</small><h1>实时投放监测</h1></div><div class="incident-counts"><span><b data-live="orders">—</b>订单</span><span><b data-live="clicks">—</b>点击</span><span><b>3</b>T-1 场景</span></div></div>
+          <div class="c4-grid">
+            <section class="incident-stream">
+              <div class="dark-panel-head"><h2>实时数据流</h2><button>5 秒轮询</button></div>
+              <div class="dark-empty" data-live-overlay><b>没有实时数据</b><p>等待 Flask 后端转发万相台实时 API。</p></div>
+              <div class="incident-item live-event" hidden><time data-event-time>--:--</time><div><span>实时 · 关键词推广</span><b>最新投放数据已更新</b><p>消耗、成交、订单、点击均来自本次 API 响应。</p></div></div>
+              <div class="incident-item"><time>T-1</time><div><span>历史 · 货品全站推广</span><b>成交金额 ¥218,980</b><p>由昨日 categoryScenarioRecords 实际聚合。</p></div></div>
+              <div class="incident-item"><time>T-1</time><div><span>历史 · 人群推广</span><b>成交金额 ¥122,396</b><p>历史数据不依赖实时后端。</p></div></div>
+            </section>
+            <section class="incident-monitor">
+              <div class="dark-panel-head"><div><h2>实时投产变化</h2><p>最近 60 分钟 · 每 5 秒请求一次</p></div><span>API 原始聚合</span></div>
+              <div class="chart-offline dark" data-live-overlay><b>实时图表离线</b><span>T-1 历史仍正常</span></div>
+              <canvas id="chart-c4"></canvas>
+              <div class="monitor-metrics"><div><span>实时消耗</span><b data-live="cost">—</b></div><div><span>实时成交</span><b data-live="sales">—</b></div><div><span>实时订单</span><b data-live="orders">—</b></div><div><span>实时 ROI</span><b class="amber-text" data-live="roi">—</b></div></div>
+            </section>
+            <section class="incident-playbook">
+              <div class="dark-panel-head"><h2>AI 策略层</h2><span data-strategy-count>未生成</span></div>
+              <div class="playbook-empty" data-playbook-empty><b>策略等待生成</b><p>先获取实时数据，再检索 Chroma 规则库和案例库。</p></div>
+              <div class="playbook-generated" hidden>
+                <div class="playbook-step"><small>01 · RULE-017</small><b>定位关键词推广中的异常计划</b><p>不要对全部类目或全部场景统一调整。</p></div>
+                <div class="playbook-step"><small>02 · CASE-284</small><b>保持高投产场景稳定</b><p>继续观察货品全站推广与人群推广。</p></div>
+                <div class="playbook-step"><small>03 · 人工审核</small><b>两个轮询周期后复核</b><p>确认实时投产变化后再决定是否执行。</p></div>
+                <div class="playbook-proof"><span>规则 RULE-017 · 0.94</span><span>案例 CASE-284 · 0.89</span></div>
+              </div>
+              <div class="playbook-note">前端不保存 API 或 LLM 密钥，策略不会自动执行。</div>
+              <button class="amber-btn generate-btn" data-generate-strategy disabled>生成 AI 策略</button>
+            </section>
+          </div>
+          <div class="c4-footer"><span>实时 API：Flask 中转</span><span>T-1：dashboard-data.json</span><span>知识库：Chroma</span><span>模型：后端调用</span><span>密钥：仅 .env</span></div>
+        </main>
+      </div>
+    </article>
+
+    <!-- 05 · 证据决策 -->
+    <article class="concept-screen" id="concept-5" aria-label="知识证据决策方案">
+      <div class="c5-shell">
+        <header class="c5-head"><div class="product-brand"><span>W</span><div><b>万相台智能决策</b><small>GROUNDED AI</small></div></div><nav><button class="active">决策台</button><button>数据信号</button><button>规则与案例</button><button>策略记录</button></nav><div><span data-refresh-text>等待实时数据</span><button class="generate-btn" data-generate-strategy disabled>生成新策略</button></div></header>
+        <main class="c5-main">
+          <section class="c5-title"><div><small>KNOWLEDGE-GROUNDED DECISION</small><h1>从实际聚合数据，到有出处的策略</h1><p>实时 API 与 T-1 JSON 提供事实，Chroma 提供规则和案例，LLM 只负责在证据边界内组织建议。</p></div><div class="c5-filters"><button>全部类目</button><button>实时 + T-1</button><button>全部场景</button></div></section>
+          <section class="signal-strip"><div><span>实时消耗</span><b data-live="cost">—</b><small data-live-note>等待 API</small></div><div><span>T-1 消耗</span><b>¥116,680</b><small>已聚合</small></div><div><span>实时 ROI</span><b data-live="roi">—</b><small data-live-note>等待 API</small></div><div><span>匹配规则</span><b data-match-count>0</b><small>Chroma 检索</small></div><div><span>引用覆盖</span><b data-citation-coverage>—</b><small>策略必须有出处</small></div></section>
+          <div class="evidence-workspace">
+            <section class="evidence-column data-column">
+              <div class="column-title"><span>STEP 01</span><h2>数据信号</h2><p>只使用实际聚合结果</p></div>
+              <div class="signal-card warning realtime-signal"><small>实时 · 关键词推广</small><b data-signal-title>等待实时 API</b><p data-signal-copy>连接后展示当前消耗、成交、订单和点击。</p><span data-refresh-text>未开始轮询</span></div>
+              <div class="signal-card"><small>T-1 · 货品全站推广</small><b>消耗 ¥58,240</b><p>成交 ¥218,980 · 订单 1,682</p><span>categoryScenarioRecords</span></div>
+              <div class="signal-card positive"><small>T-1 · 人群推广</small><b>ROI 3.41</b><p>消耗 ¥35,890 · 订单 986</p><span>dashboard-data.json</span></div>
+              <div class="data-rule-note"><b>聚合铁律</b><span>不允许比例推算、分摊或权重缩放。</span></div>
+            </section>
+            <section class="evidence-column reasoning-column">
+              <div class="column-title"><span>STEP 02</span><h2>Chroma 检索结果</h2><p>规则库与历史案例库</p></div>
+              <div class="retrieval-empty" data-retrieval-empty><b>尚未检索</b><p>生成策略后，这里显示 matched_docs 原文与相似度。</p></div>
+              <div class="retrieval-results" hidden>
+                <details class="rule-hit" open><summary><span>规则库 · RULE-017</span><em>0.94</em></summary><b>场景异常应下钻至计划层</b><p>当同一推广场景连续多个观察周期投产下降时，优先检查 subjectPlanRecords 中的具体计划，禁止直接全局降额。</p><small>原文 · 可展开核对</small></details>
+                <details class="case-hit"><summary><span>案例库 · CASE-284</span><em>0.89</em></summary><b>关键词推广消耗背离处置</b><p>某家居类目出现消耗上升但成交未同步时，先暂停两个低效计划并保持其他场景稳定，两个观察周期后复核。</p><small>原文 · 可展开核对</small></details>
+                <div class="retrieval-stats"><span>top_k 5</span><span>命中 2 条</span><span>冲突 0 条</span></div>
+              </div>
+            </section>
+            <section class="evidence-column decision-column">
+              <div class="column-title"><span>STEP 03</span><h2>AI 实时策略</h2><p>结论必须引用规则或案例 ID</p></div>
+              <div class="decision-card pending" data-decision-card>
+                <div><span>等待生成</span><small data-strategy-time>未调用</small></div>
+                <h2>当前还没有策略</h2><p>先连接后端获取实时摘要，再点击“生成新策略”。</p>
+                <div class="decision-action"><span>无证据时固定返回</span><b>当前没有可参考的规则或案例，建议人工判断</b></div>
+                <div class="citation-row"><button>等待规则 ID</button><button>等待案例 ID</button></div>
+                <div class="approval-note">密钥只保存在后端 .env；前端不会接收或存储密钥。</div>
+                <button class="primary-btn generate-btn" data-generate-strategy disabled>生成 AI 策略</button>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </article>
+
+    <!-- 06 · 自动化提醒、分级预警与主体明细 -->
+    <article class="concept-screen" id="concept-6" aria-label="自动化提醒与分级预警">
+      <div class="c6-shell">
+        <header class="c6-head">
+          <div class="c6-title"><small>AUTOMATED TIERED MONITORING</small><h1>自动检测与分级预警</h1><p>每个品类使用自己的警戒线与及格线；缺失阈值时明确标记，不做推算。</p></div>
+          <div class="c6-head-actions">
+            <span class="c6-status" data-auto-status><i></i>自动检测已关闭</span>
+            <button class="auto-switch" data-auto-toggle aria-pressed="false"><i></i><span>开启自动检测</span></button>
+          </div>
+        </header>
+
+        <main class="c6-main">
+          <section class="c6-automation-grid">
+            <article class="automation-control-card">
+              <div class="c6-card-head"><div><small>自动化提醒</small><h2>定时重新执行分级检测</h2></div><span>DEMO</span></div>
+              <div class="countdown-box"><span>下次自动检测</span><b data-auto-countdown>15s</b><i><em data-auto-progress></em></i></div>
+              <div class="automation-controls">
+                <label>检测间隔 <select data-auto-interval><option value="15">15 秒（演示）</option><option value="30">30 秒</option><option value="300">5 分钟（正式）</option></select></label>
+                <button class="run-check-btn" data-run-tier-check>立即检测</button>
+              </div>
+              <p>每次检测都会产生提示和记录；只有红色与黄色命中计入“异动”。</p>
+            </article>
+
+            <article class="automation-log-card">
+              <div class="c6-card-head"><div><small>检测审计</small><h2>触发记录</h2></div><button data-clear-alert-log>清空</button></div>
+              <div class="trigger-log" data-trigger-log><div class="log-empty">开启自动检测或点击“立即检测”后，这里会显示记录。</div></div>
+            </article>
+          </section>
+
+          <section class="tier-panel">
+            <div class="tier-panel-head"><div><small>TIERED ALERTS</small><h2>按品类分级预警</h2><p>这里只进行规则分类，不生成策略叙述，不调用案例库。</p></div><div class="tier-summary" data-tier-summary></div></div>
+            <div class="tier-groups" data-tier-groups></div>
+          </section>
+
+          <section class="subject-detail-panel">
+            <div class="subject-panel-head">
+              <div><small>SUBJECT DETAILS</small><h2>主体明细表</h2><p>比品类更细一层；分级标签复用品类阈值规则。</p></div>
+              <span data-subject-count>0 条主体</span>
+            </div>
+            <div class="subject-toolbar">
+              <label class="subject-search">搜索主体 <input data-subject-search type="search" placeholder="商品名称 / 主体ID / 品牌" /></label>
+              <label>分级标签 <select data-subject-tier-filter><option value="all">全部</option><option value="red">🔴 需紧急处理</option><option value="yellow">🟡 效率偏低</option><option value="green">🟢 表现优异</option><option value="mid">正常区间</option><option value="untiered">未定级</option><option value="none">未分类</option></select></label>
+            </div>
+            <div class="subject-table-wrap">
+              <table class="subject-detail-table">
+                <thead><tr><th data-subject-sort="id">主体ID</th><th data-subject-sort="name">商品名称</th><th data-subject-sort="brand">品牌</th><th data-subject-sort="cost">花费</th><th data-subject-sort="sales">成交金额</th><th data-subject-sort="roi">ROI</th><th data-subject-sort="ctr">点击率</th><th data-subject-sort="cvr">转化率</th><th data-subject-sort="cpc">CPC</th><th data-subject-sort="tier">分级标签</th></tr></thead>
+                <tbody data-subject-tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </article>
+
+    <!-- 07 · 数据接入状态 -->
+    <article class="concept-screen" id="concept-7" aria-label="数据接入状态">
+      <div class="governance-shell">
+        <header class="governance-head">
+          <div><small>DATA INGEST GOVERNANCE</small><h1>数据接入状态</h1><p>对应团队分工表“数据”交付项；这里只记录接入事实，不把状态当作告警。</p></div>
+          <div class="status-legend" aria-label="接入状态图例"><span class="none">未接入</span><span class="partial">接入中</span><span class="live">稳定运行</span></div>
+        </header>
+
+        <main class="governance-main">
+          <section class="ingest-overview">
+            <div><small>当前完成度</small><b data-ingest-progress>0 / 3</b><span>按已接入任务计数</span></div>
+            <p><strong>状态说明</strong> 实时 API 尚未接入；T-1 历史链路和核心指标仍按“接入中”展示。没有测试记录的字段统一显示“—”。</p>
+          </section>
+
+          <section class="ingest-card-grid" data-ingest-cards>
+            <article class="ingest-card" data-ingest-card="realtime">
+              <div class="ingest-card-top"><span class="task-number">01</span><span class="ingest-status" data-ingest-badge></span></div>
+              <small>万相台实时数据采集（DOM 抓取 / API）</small>
+              <h2>实时数据流（api）</h2>
+              <dl><div><dt>推进人</dt><dd data-ingest-owner>待填写</dd></div><div><dt>任务说明</dt><dd>按天度持续采集，并进行半小时粒度测试。</dd></div></dl>
+              <div class="ingest-evidence" data-ingest-evidence hidden><div><span>最近一次采集时间</span><b data-ingest-last>—</b></div><div><span>最近半小时测试通过率</span><b data-ingest-rate>—</b></div></div>
+              <p class="ingest-note" data-ingest-note>实时接口尚未连接，当前不展示模拟采集成功记录。</p>
+            </article>
+
+            <article class="ingest-card" data-ingest-card="history">
+              <div class="ingest-card-top"><span class="task-number">02</span><span class="ingest-status" data-ingest-badge></span></div>
+              <small>瓴羊 one T-1 历史数据打通</small>
+              <h2>T-1 数据流（api）</h2>
+              <dl><div><dt>推进人</dt><dd data-ingest-owner>待填写</dd></div><div><dt>任务说明</dt><dd>历史文件已能用于看板，正式 API 接入状态仍待确认。</dd></div></dl>
+              <div class="ingest-evidence" data-ingest-evidence hidden><div><span>最近一次同步时间</span><b data-ingest-last>—</b></div><div><span>最近半小时测试通过率</span><b data-ingest-rate>—</b></div></div>
+              <p class="ingest-note" data-ingest-note>已有 T-1 历史看板链路；接口稳定性证据尚未填写。</p>
+              <button class="internal-route-btn" data-internal-route="history-data">跳转到历史数据查询页</button>
+            </article>
+
+            <article class="ingest-card" data-ingest-card="metrics">
+              <div class="ingest-card-top"><span class="task-number">03</span><span class="ingest-status" data-ingest-badge></span></div>
+              <small>SQL / 核心指标计算逻辑</small>
+              <h2>能够接入看板核心数据的指标</h2>
+              <dl><div><dt>推进人</dt><dd data-ingest-owner>待填写</dd></div><div><dt>任务说明</dt><dd>统一消耗、CTR、CVR、CPC、ROI 与全店费率口径。</dd></div></dl>
+              <div class="ingest-evidence" data-ingest-evidence hidden><div><span>最近一次口径核对</span><b data-ingest-last>—</b></div><div><span>校验通过率</span><b data-ingest-rate>—</b></div></div>
+              <p class="ingest-note" data-ingest-note>核心公式已梳理；正式数据表与 SQL 验证记录待接入。</p>
+              <button class="internal-route-btn" data-internal-route="metric-definitions">跳转到指标口径页</button>
+            </article>
+          </section>
+
+          <section class="truth-principle"><span>数据铁律</span><div><h3>没有真实证据，不填时间、不填通过率、不标记稳定运行</h3><p>所有空值保留为“—”；后续接入真实接口时，再由状态数据替换。</p></div></section>
+        </main>
+      </div>
+    </article>
+
+    <!-- 08 · 知识库、规则库 V1.0 与指标口径 -->
+    <article class="concept-screen" id="concept-8" aria-label="知识库与规则库">
+      <div class="governance-shell knowledge-shell">
+        <header class="governance-head knowledge-head">
+          <div><small>KNOWLEDGE BASE V1.0</small><h1>知识库与指标口径</h1><p>规则、公式与案例状态统一浏览；没有真实案例时保持空状态。</p></div>
+          <nav class="knowledge-jump" aria-label="知识库区块导航"><button data-scroll-target="kb-tree">目录结构</button><button data-scroll-target="kb-rules">规则库 V1.0</button><button data-scroll-target="kb-metrics">指标口径</button><button data-scroll-target="kb-cases">案例库</button></nav>
+        </header>
+
+        <main class="governance-main knowledge-main">
+          <section class="kb-directory kb-section" id="kb-tree">
+            <div class="kb-section-head"><div><small>01 · DIRECTORY</small><h2>知识库目录结构</h2></div><span>3 个一级目录</span></div>
+            <div class="directory-tree" role="tree" aria-label="知识库目录">
+              <div class="tree-root"><b>知识库</b><span>V1.0</span></div>
+              <div class="tree-node ready"><i></i><div><b>规则库</b><p>V1.0 · 已梳理：分层阈值 + 诊断标签体系</p></div><span>已梳理</span></div>
+              <div class="tree-node pending"><i></i><div><b>案例库</b><p>真实案例数据尚未建立</p></div><span>待建立</span></div>
+              <div class="tree-node ready"><i></i><div><b>指标口径</b><p>已梳理：CTR / ROI / 消耗等核心公式</p></div><span>已梳理</span></div>
+            </div>
+          </section>
+
+          <section class="kb-section" id="kb-rules">
+            <div class="kb-section-head"><div><small>02 · RULE LIBRARY</small><h2>规则库 V1.0</h2><p>完整阈值才生成诊断逻辑；任一阈值缺失都明确标记未分类。</p></div><span data-rule-count>0 条规则</span></div>
+            <div class="kb-toolbar"><label>搜索规则 <input type="search" data-rule-search placeholder="规则ID / 品类" /></label><span>规则粒度：品类</span></div>
+            <div class="kb-table-wrap"><table class="kb-table rule-table"><thead><tr><th>规则ID</th><th>品类</th><th>警戒线</th><th>及格线</th><th>诊断标签逻辑</th></tr></thead><tbody data-rule-table-body></tbody></table></div>
+            <p class="kb-footnote">“计划分级”（按投放计划粒度分层）目前还是待定的开放问题，这里暂时只做到品类粒度。</p>
+          </section>
+
+          <section class="kb-section" id="kb-metrics">
+            <div class="kb-section-head"><div><small>03 · METRIC DEFINITIONS</small><h2>指标口径</h2><p>全看板统一使用下列公式；分母为 0 时显示“—”，不返回 Infinity，也不估算。</p></div><span>8 项核心指标</span></div>
+            <div class="kb-table-wrap"><table class="kb-table metric-definition-table"><thead><tr><th>指标</th><th>公式</th><th>说明</th></tr></thead><tbody>
+              <tr><th>消耗 / 花费</th><td>Σ 花费</td><td>原始明细按筛选维度实际求和，不做估算</td></tr>
+              <tr><th>CTR（点击率）</th><td>点击量 ÷ 展现量</td><td>—</td></tr>
+              <tr><th>CVR（转化率）</th><td>成交笔数 ÷ 点击量</td><td>—</td></tr>
+              <tr><th>CPC</th><td>花费 ÷ 点击量</td><td>—</td></tr>
+              <tr><th>ROI（投产比）</th><td>总成交金额 ÷ 花费</td><td>—</td></tr>
+              <tr><th>去退销售额</th><td>支付金额 − 成功退款金额</td><td>“全店剔退销售额”</td></tr>
+              <tr><th>全店费率</th><td>花费 ÷ 去退销售额</td><td>品专 / 内容 / 直播各自独立算一个</td></tr>
+              <tr><th>整体花费费率</th><td>（万相台 + 淘客 + 热浪花费合计）÷ 去退销售额</td><td>品专 / 内容 / 直播不计入</td></tr>
+            </tbody></table></div>
+          </section>
+
+          <section class="kb-section" id="kb-cases">
+            <div class="kb-section-head"><div><small>04 · CASE LIBRARY</small><h2>案例库</h2><p>只有接入真实案例后才显示列表。</p></div><span data-case-count>0 条案例</span></div>
+            <div class="case-library" data-case-library></div>
+          </section>
+        </main>
+      </div>
+    </article>
+  </main>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+  <div class="automation-toast" data-automation-toast role="status" aria-live="polite"><i></i><div><b data-automation-toast-title>自动检测完成</b><span data-automation-toast-copy>一切正常</span></div></div>
+  <script>
+const chartSpecs = {
+  "chart-c1": {
+    series: [
+      [12.2, 12.0, 8.7, 9.6, 10.2, 11.6, 12.9],
+      [460, 470, 188, 207, 198, 214, 237],
+    ],
+    colors: ["#ff6b73", "#45c7c0"],
+    names: ["花费（万）", "总成交（万）"],
+    labels: ["07/08", "07/09", "07/10", "07/11", "07/12", "07/13", "07/14"],
+  },
+  "chart-c1-roi": {
+    series: [
+      [27.0, 26.4, 13.0, 15.1, 13.8, 15.0, 15.8],
+      [36.5, 36.4, 18.5, 21.0, 20.0, 21.0, 22.0],
+    ],
+    colors: ["#45b4ca", "#8ccdaf"],
+    names: ["直接 ROI", "总 ROI"],
+    labels: ["07/08", "07/09", "07/10", "07/11", "07/12", "07/13", "07/14"],
+  },
+  "chart-c2": {
+    series: [[3.18, 3.24, 3.12, 3.31, 3.27, 3.38, 3.42]],
+    colors: ["#3f8c64"],
+    labels: ["07/09", "07/10", "07/11", "07/12", "07/13", "07/14", "07/15"],
+  },
+  "chart-c3": {
+    series: [
+      [102, 108, 111, 105, 114, 119, 116.7],
+      [331, 352, 348, 362, 379, 402, 399],
+    ],
+    colors: ["#40564c", "#b18855"],
+    labels: ["07/09", "07/10", "07/11", "07/12", "07/13", "07/14", "07/15"],
+  },
+  "chart-c4": {
+    series: [[3.28, 3.35, 3.31, 3.42, 3.39, 3.45, 3.46]],
+    colors: ["#efbc58"],
+    labels: ["14:05", "14:10", "14:15", "14:20", "14:25", "14:30", "14:35"],
+    dark: true,
+    threshold: 3.2,
+  },
+};
+
+const state = {
+  connected: false,
+  strategyGenerated: false,
+  pollTimer: null,
+  countdownTimer: null,
+  secondsToRefresh: 5,
+  realtime: {
+    cost: 126480,
+    sales: 437720,
+    orders: 3516,
+    clicks: 28492,
+    impressions: 884260,
+  },
+};
+
+function money(value) {
+  return `¥${Math.round(value).toLocaleString("zh-CN")}`;
+}
+
+function number(value) {
+  return Math.round(value).toLocaleString("zh-CN");
+}
+
+function realtimeValue(key) {
+  const value = state.realtime[key];
+  if (key === "cost" || key === "sales") return money(value);
+  if (key === "roi") return (state.realtime.sales / state.realtime.cost).toFixed(2);
+  if (key === "health") return "86";
+  return number(value);
+}
+
+function currentTime(includeSeconds = false) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: includeSeconds ? "2-digit" : undefined,
+    hour12: false,
+  }).format(new Date());
+}
+
+function renderChart(canvas, spec) {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(box.width * ratio);
+  canvas.height = Math.floor(box.height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const width = box.width;
+  const height = box.height;
+  const pad = { left: 42, right: 18, top: spec.names ? 35 : 18, bottom: 28 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const values = spec.series.flat();
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (spec.threshold) {
+    min = Math.min(min, spec.threshold);
+    max = Math.max(max, spec.threshold);
+  }
+  const range = Math.max(max - min, 1);
+  min -= range * .18;
+  max += range * .18;
+  const ink = spec.dark ? "#71819a" : "#8c97a7";
+  const grid = spec.dark ? "#2b3950" : "#e3e7ed";
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = "9px Inter, sans-serif";
+  ctx.textBaseline = "middle";
+
+  if (spec.names) {
+    let legendX = pad.left;
+    spec.names.forEach((name, index) => {
+      ctx.fillStyle = spec.colors[index];
+      ctx.fillRect(legendX, 11, 9, 3);
+      ctx.fillStyle = ink;
+      ctx.textAlign = "left";
+      ctx.fillText(name, legendX + 14, 13);
+      legendX += ctx.measureText(name).width + 42;
+    });
+  }
+
+  for (let index = 0; index < 5; index += 1) {
+    const y = pad.top + (plotH * index / 4);
+    ctx.beginPath();
+    ctx.setLineDash([3, 5]);
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(width - pad.right, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ink;
+    ctx.textAlign = "right";
+    const labelValue = max - (max - min) * index / 4;
+    ctx.fillText(labelValue.toFixed(max < 10 ? 1 : 0), pad.left - 8, y);
+  }
+
+  if (spec.threshold) {
+    const y = pad.top + (max - spec.threshold) / (max - min) * plotH;
+    ctx.beginPath();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#b44850";
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(width - pad.right, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#d9848b";
+    ctx.textAlign = "left";
+    ctx.fillText(`参考线 ${spec.threshold}`, pad.left + 6, y - 8);
+  }
+
+  spec.series.forEach((series, seriesIndex) => {
+    ctx.beginPath();
+    ctx.strokeStyle = spec.colors[seriesIndex];
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    series.forEach((value, index) => {
+      const x = pad.left + plotW * index / Math.max(series.length - 1, 1);
+      const y = pad.top + (max - value) / (max - min) * plotH;
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const lastIndex = series.length - 1;
+    const x = pad.left + plotW;
+    const y = pad.top + (max - series[lastIndex]) / (max - min) * plotH;
+    ctx.beginPath();
+    ctx.fillStyle = spec.colors[seriesIndex];
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  const labelStep = Math.max(1, Math.ceil(spec.labels.length / 6));
+  spec.labels.forEach((label, index) => {
+    if (index % labelStep !== 0 && index !== spec.labels.length - 1) return;
+    const x = pad.left + plotW * index / Math.max(spec.labels.length - 1, 1);
+    ctx.fillText(label, x, height - 12);
+  });
+}
+
+function renderDonutChart(canvas) {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(box.width * ratio);
+  canvas.height = Math.floor(box.height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const values = state.scenarioShares || [50.8, 39.7, 9.5];
+  const colors = ["#586fca", "#8ecb73", "#f4c65c"];
+  const centerX = box.width / 2;
+  const centerY = box.height / 2;
+  const radius = Math.max(42, Math.min(box.width, box.height) * .34);
+  const innerRadius = radius * .58;
+  let start = -Math.PI / 2;
+
+  ctx.clearRect(0, 0, box.width, box.height);
+  values.forEach((value, index) => {
+    const end = start + Math.PI * 2 * value / 100;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, start, end);
+    ctx.arc(centerX, centerY, innerRadius, end, start, true);
+    ctx.closePath();
+    ctx.fillStyle = colors[index];
+    ctx.fill();
+    start = end;
+  });
+
+  ctx.fillStyle = "#6d7787";
+  ctx.font = "9px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("场景花费", centerX, centerY - 7);
+  ctx.fillStyle = "#233044";
+  ctx.font = "700 17px Inter, sans-serif";
+  ctx.fillText("¥77.19万", centerX, centerY + 12);
+}
+
+function renderVisibleCharts() {
+  document.querySelectorAll(".concept-screen.active canvas").forEach((canvas) => {
+    if (chartSpecs[canvas.id]) renderChart(canvas, chartSpecs[canvas.id]);
+    if (canvas.id === "chart-c1-share") renderDonutChart(canvas);
+  });
+}
+
+function updateChartData() {
+  const now = currentTime();
+  const roi = state.realtime.sales / state.realtime.cost;
+  [
+    [chartSpecs["chart-c4"].series[0], roi],
+  ].forEach(([series, nextValue]) => {
+    series.push(Number(nextValue.toFixed(2)));
+    while (series.length > 7) series.shift();
+  });
+  [chartSpecs["chart-c4"]].forEach((spec) => {
+    spec.labels.push(now);
+    while (spec.labels.length > 7) spec.labels.shift();
+  });
+}
+
+function updateRealtimeNumbers() {
+  document.querySelectorAll("[data-live]").forEach((element) => {
+    element.textContent = state.connected ? realtimeValue(element.dataset.live) : "—";
+  });
+  document.querySelectorAll("[data-live-note]").forEach((element) => {
+    element.textContent = state.connected ? `API 更新于 ${currentTime(true)}` : "等待 /api/realtime";
+  });
+}
+
+function updateConnectionUI() {
+  document.body.dataset.backend = state.connected ? "online" : "offline";
+  document.querySelectorAll("[data-backend-label]").forEach((element) => {
+    element.textContent = state.connected ? "内网后端已连接" : "后端未连接";
+  });
+  document.querySelectorAll("[data-source-status]").forEach((element) => {
+    element.textContent = state.connected ? "5 秒轮询" : "等待后端";
+  });
+  document.querySelectorAll("[data-monitor-state]").forEach((element) => {
+    element.textContent = state.connected ? "实时监测中" : "等待后端连接";
+  });
+  document.querySelectorAll("[data-inline-status]").forEach((element) => {
+    element.textContent = state.connected
+      ? "后端在线：实时指标每 5 秒更新，AI 策略可按需生成。"
+      : "后端离线：策略生成与实时指标暂不可用，T-1 数据可正常浏览。";
+  });
+  document.querySelectorAll("[data-toggle-backend]").forEach((button) => {
+    button.textContent = state.connected ? "断开模拟后端" : "模拟连接内网后端";
+  });
+  document.querySelectorAll("[data-generate-strategy]").forEach((button) => {
+    button.disabled = !state.connected;
+  });
+
+  const title = document.querySelector("[data-status-title]");
+  const copy = document.querySelector("[data-status-copy]");
+  if (title) title.textContent = state.connected ? "实时数据已连接" : "实时数据暂不可用";
+  if (copy) {
+    copy.textContent = state.connected
+      ? "Flask 健康检查通过，实时数据每 5 秒更新；前端不接触 REALTIME_API_KEY。"
+      : "T-1 历史数据已正常加载；连接内网 Flask 后端后，将每 5 秒更新实时投放数据。";
+  }
+
+  const executiveTitle = document.querySelector("[data-executive-title]");
+  const executiveCopy = document.querySelector("[data-executive-copy]");
+  if (executiveTitle) {
+    executiveTitle.innerHTML = state.connected
+      ? "实时经营状态已同步，<br />可以生成有出处的策略摘要。"
+      : "历史数据稳定可用，<br />实时判断等待内网后端。";
+  }
+  if (executiveCopy) {
+    executiveCopy.textContent = state.connected
+      ? `截至 ${currentTime()}，实时消耗 ${money(state.realtime.cost)}、成交 ${money(state.realtime.sales)}。实时数字来自 API 返回，不使用比例估算。`
+      : "T-1 共聚合 3 个推广场景、248 个投放主体。所有数字来自原始明细实际求和，没有比例推算或分摊。";
+  }
+
+  const signalTitle = document.querySelector("[data-signal-title]");
+  const signalCopy = document.querySelector("[data-signal-copy]");
+  if (signalTitle) signalTitle.textContent = state.connected ? `消耗 ${money(state.realtime.cost)}` : "等待实时 API";
+  if (signalCopy) {
+    signalCopy.textContent = state.connected
+      ? `成交 ${money(state.realtime.sales)} · 订单 ${number(state.realtime.orders)} · 点击 ${number(state.realtime.clicks)}`
+      : "连接后展示当前消耗、成交、订单和点击。";
+  }
+
+  document.querySelectorAll(".live-event").forEach((event) => { event.hidden = !state.connected; });
+  updateRealtimeNumbers();
+  updateRefreshText();
+  renderVisibleCharts();
+}
+
+function updateRefreshText() {
+  const message = state.connected
+    ? `${state.secondsToRefresh} 秒后刷新 · 上次 ${currentTime(true)}`
+    : "实时数据等待连接";
+  document.querySelectorAll("[data-refresh-text]").forEach((element) => { element.textContent = message; });
+  document.querySelectorAll("[data-event-time]").forEach((element) => { element.textContent = currentTime(); });
+}
+
+function pollRealtime(manual = false) {
+  if (!state.connected) {
+    showToast("后端未连接，历史数据看板仍可正常使用");
+    return;
+  }
+  const change = manual ? 1.2 : 1;
+  state.realtime.cost += Math.round((180 + Math.random() * 140) * change);
+  state.realtime.sales += Math.round((620 + Math.random() * 420) * change);
+  state.realtime.orders += Math.round(4 + Math.random() * 5);
+  state.realtime.clicks += Math.round(48 + Math.random() * 36);
+  state.realtime.impressions += Math.round(1500 + Math.random() * 1000);
+  state.secondsToRefresh = 5;
+  updateChartData();
+  updateConnectionUI();
+  if (manual) showToast("实时模拟数据已刷新；真实项目中将调用 /api/realtime");
+}
+
+function startPolling() {
+  stopPolling();
+  state.secondsToRefresh = 5;
+  state.pollTimer = window.setInterval(() => pollRealtime(false), 5000);
+  state.countdownTimer = window.setInterval(() => {
+    if (!state.connected) return;
+    state.secondsToRefresh = Math.max(1, state.secondsToRefresh - 1);
+    updateRefreshText();
+  }, 1000);
+}
+
+function stopPolling() {
+  window.clearInterval(state.pollTimer);
+  window.clearInterval(state.countdownTimer);
+  state.pollTimer = null;
+  state.countdownTimer = null;
+}
+
+function toggleBackend() {
+  state.connected = !state.connected;
+  if (state.connected) {
+    startPolling();
+    updateConnectionUI();
+    showToast("内网后端模拟连接成功，实时数据开始 5 秒轮询");
+  } else {
+    stopPolling();
+    updateConnectionUI();
+    showToast("已断开实时模拟，T-1 历史数据不受影响");
+  }
+}
+
+function setStrategyLoading(isLoading) {
+  document.querySelectorAll("[data-generate-strategy]").forEach((button) => {
+    if (isLoading) {
+      button.dataset.label = button.textContent;
+      button.textContent = "正在检索规则与案例…";
+      button.disabled = true;
+    } else {
+      button.textContent = button.dataset.label || "重新生成策略";
+      button.disabled = !state.connected;
+    }
+  });
+}
+
+function renderGeneratedStrategy() {
+  state.strategyGenerated = true;
+  document.querySelectorAll("[data-strategy-output]").forEach((element) => element.classList.add("generated"));
+  document.querySelectorAll("[data-queue-empty]").forEach((element) => { element.hidden = true; });
+  document.querySelectorAll(".strategy-result").forEach((element) => { element.hidden = false; });
+  document.querySelectorAll("[data-strategy-count]").forEach((element) => { element.textContent = "2 条 · 待审核"; });
+  document.querySelectorAll("[data-strategy-time]").forEach((element) => { element.textContent = `生成于 ${currentTime()}`; });
+
+  const detailTitle = document.querySelector("[data-detail-title]");
+  const detailCopy = document.querySelector("[data-detail-copy]");
+  const detailEvidence = document.querySelector("[data-detail-evidence]");
+  if (detailTitle) detailTitle.textContent = "先定位关键词推广中的异常计划，不做全局降额";
+  if (detailCopy) detailCopy.textContent = "当前实时消耗增速高于成交增速。根据 RULE-017，应先下钻 subjectPlanRecords 检查具体计划，并保持其他推广场景稳定。";
+  if (detailEvidence) {
+    detailEvidence.classList.remove("evidence-placeholder");
+    detailEvidence.innerHTML = "<span>引用文档</span><button>规则 RULE-017 · 0.94</button><button>案例 CASE-284 · 0.89</button>";
+  }
+
+  const executiveAI = document.querySelector("[data-executive-ai]");
+  if (executiveAI) {
+    executiveAI.innerHTML = `
+      <span>AI 决策摘要 · 已生成</span>
+      <h2>先处理关键词推广中的具体计划</h2>
+      <p>实时消耗增速高于成交增速，但其他场景仍稳定。建议先下钻计划层排查，不做全局降额。</p>
+      <div class="decision-line"><small>建议边界</small><b>两个轮询周期后复核；所有执行动作需人工确认</b></div>
+      <div class="decision-proof"><span>RULE-017 · 0.94</span><span>CASE-284 · 0.89</span><span>2 条引用</span></div>
+      <button class="dark-btn adopt-btn">标记为已采纳</button>`;
+    bindAdoptButton(executiveAI.querySelector(".adopt-btn"));
+  }
+
+  document.querySelectorAll("[data-playbook-empty]").forEach((element) => { element.hidden = true; });
+  document.querySelectorAll(".playbook-generated").forEach((element) => { element.hidden = false; });
+  document.querySelectorAll("[data-retrieval-empty]").forEach((element) => { element.hidden = true; });
+  document.querySelectorAll(".retrieval-results").forEach((element) => { element.hidden = false; });
+  document.querySelectorAll("[data-match-count]").forEach((element) => { element.textContent = "2"; });
+  document.querySelectorAll("[data-citation-coverage]").forEach((element) => { element.textContent = "100%"; });
+
+  const decisionCard = document.querySelector("[data-decision-card]");
+  if (decisionCard) {
+    decisionCard.classList.remove("pending");
+    decisionCard.classList.add("generated");
+    decisionCard.innerHTML = `
+      <div><span>高优先级 · 待审核</span><small>生成于 ${currentTime()}</small></div>
+      <h2>先定位关键词推广中的异常计划</h2>
+      <p>实时消耗增速高于成交增速。根据规则和相似案例，应先下钻计划层检查，不对其他类目与场景做统一调整。</p>
+      <div class="decision-action"><span>建议操作</span><b>检查 subjectPlanRecords 中消耗增长但成交未同步的计划</b><b>保持货品全站推广与人群推广稳定，两个轮询周期后复核</b></div>
+      <div class="citation-row"><button>规则 RULE-017 · 0.94</button><button>案例 CASE-284 · 0.89</button></div>
+      <div class="approval-note">策略内容仅依据 matched_docs；仍需人工审核，不会自动修改账户。</div>
+      <button class="primary-btn adopt-btn">标记为已采纳</button>`;
+    bindAdoptButton(decisionCard.querySelector(".adopt-btn"));
+  }
+}
+
+function generateStrategy() {
+  if (!state.connected) {
+    showToast("请先连接内网后端；历史数据仍可正常浏览");
+    return;
+  }
+  setStrategyLoading(true);
+  window.setTimeout(() => {
+    renderGeneratedStrategy();
+    setStrategyLoading(false);
+    showToast("策略已生成：2 条 matched_docs，引用覆盖率 100%");
+    renderVisibleCharts();
+  }, 900);
+}
+
+function bindAdoptButton(button) {
+  if (!button || button.dataset.bound === "true") return;
+  button.dataset.bound = "true";
+  button.addEventListener("click", () => {
+    const adopted = button.dataset.adopted === "true";
+    button.dataset.adopted = adopted ? "false" : "true";
+    button.textContent = adopted ? "标记为已采纳" : "已标记采纳";
+    button.classList.toggle("adopted", !adopted);
+    showToast(adopted ? "已撤销采纳状态" : "策略已标记采纳，未执行真实投放操作");
+  });
+}
+
+let toastTimer;
+function showToast(message) {
+  const toast = document.querySelector(".toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+document.querySelectorAll("[data-toggle-backend]").forEach((button) => button.addEventListener("click", toggleBackend));
+document.querySelectorAll("[data-generate-strategy]").forEach((button) => button.addEventListener("click", generateStrategy));
+document.querySelectorAll(".refresh-btn").forEach((button) => button.addEventListener("click", () => pollRealtime(true)));
+document.querySelectorAll(".adopt-btn").forEach(bindAdoptButton);
+
+const tabs = [...document.querySelectorAll(".concept-tabs button")];
+const screens = [...document.querySelectorAll(".concept-screen")];
+function activateConcept(targetId, smooth = true) {
+  const targetTab = tabs.find((item) => item.dataset.target === targetId);
+  if (!targetTab || !screens.some((screen) => screen.id === targetId)) return;
+  tabs.forEach((item) => item.classList.toggle("active", item === targetTab));
+  screens.forEach((screen) => screen.classList.toggle("active", screen.id === targetId));
+  window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+  requestAnimationFrame(renderVisibleCharts);
+}
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => activateConcept(tab.dataset.target));
+});
+
+document.querySelectorAll(".side-link").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".side-link").forEach((item) => item.classList.remove("selected"));
+    button.classList.add("selected");
+  });
+});
+
+const periodDates = {
+  "今天": ["2026-07-14", "2026-07-14"],
+  "近7天": ["2026-07-08", "2026-07-14"],
+  "近30天": ["2026-06-15", "2026-07-14"],
+  "近90天": ["2026-04-16", "2026-07-14"],
+  "全部": ["2026-01-06", "2026-07-14"],
+};
+
+document.querySelectorAll(".period-switch button").forEach((button) => {
+  button.addEventListener("click", () => {
+    const switcher = button.parentElement;
+    switcher.querySelectorAll("button").forEach((item) => item.classList.toggle("active", item === button));
+    const dates = periodDates[button.dataset.period];
+    const inputs = document.querySelectorAll(".dashboard-filters input[type='date']");
+    if (dates && inputs.length >= 2) {
+      inputs[0].value = dates[0];
+      inputs[1].value = dates[1];
+    }
+    showToast(`已切换到${button.dataset.period}，演示数据口径同步更新`);
+    renderVisibleCharts();
+  });
+});
+
+document.querySelectorAll(".performance-modes button").forEach((button) => {
+  button.addEventListener("click", () => {
+    const modes = button.parentElement;
+    modes.querySelectorAll("button").forEach((item) => item.classList.toggle("active", item === button));
+    showToast(`已切换到${button.textContent.trim()}演示视图`);
+  });
+});
+
+document.querySelectorAll(".dashboard-filters input, .dashboard-filters select").forEach((control) => {
+  control.addEventListener("change", () => showToast("筛选条件已更新，图表保持实际聚合口径"));
+});
+
+document.querySelectorAll("[data-export-view]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const rows = [...document.querySelectorAll(".performance-table tr")].map((row) =>
+      [...row.children].map((cell) => `"${cell.textContent.trim().replaceAll('"', '""')}"`).join(",")
+    );
+    const blob = new Blob([`\uFEFF${rows.join("\n")}`], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "万相台品类效果明细-2026-07-14.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast("当前品类效果明细已导出");
+  });
+});
+
+document.querySelectorAll(".c3-nav nav button, .c5-head nav button").forEach((button) => {
+  button.addEventListener("click", () => {
+    const nav = button.parentElement;
+    nav.querySelectorAll("button").forEach((item) => item.classList.toggle("active", item === button));
+  });
+});
+
+window.addEventListener("resize", renderVisibleCharts);
+document.fonts?.ready.then(renderVisibleCharts);
+updateConnectionUI();
+renderVisibleCharts();
+
+/* --------------------------------------------------------------------------
+ * Single-page interaction layer
+ * All data below is clearly marked as demo data. It lets every visible control
+ * demonstrate the intended product behavior before the real API is connected.
+ * ------------------------------------------------------------------------ */
+
+const categoryRows = [
+  { name: "NB", cost: 20.28, sales: 1158.57, ctr: 7.24, conversion: .49, cpc: .65 },
+  { name: "平板", cost: 18.58, sales: 398.65, ctr: 5.78, conversion: .79, cpc: .79 },
+  { name: "服务", cost: 16.30, sales: 88.68, ctr: 6.05, conversion: 8.06, cpc: 1.12 },
+  { name: "IP", cost: 10.33, sales: 76.63, ctr: 5.66, conversion: 3.31, cpc: 1.19 },
+  { name: "手机", cost: 4.51, sales: 40.18, ctr: 2.55, conversion: .35, cpc: 1.00 },
+  { name: "DT", cost: 3.47, sales: 185.23, ctr: 5.75, conversion: .85, cpc: .75 },
+  { name: "选件", cost: 2.22, sales: 26.54, ctr: 6.84, conversion: 5.30, cpc: .62 },
+  { name: "显示器", cost: 1.34, sales: 15.66, ctr: 4.80, conversion: 1.11, cpc: .85 },
+  { name: "SIOT", cost: .0903, sales: .6782, ctr: 4.02, conversion: 1.05, cpc: 1.18 },
+  { name: "其他", cost: .0628, sales: .0162, ctr: 4.87, conversion: 2.12, cpc: 2.66 },
+];
+
+const subjectRows = [
+  { name: "1049222295472", category: "NB", cost: 3.585, sales: 30.11, ctr: 6.9, conversion: .48, cpc: .72 },
+  { name: "1046956257423", category: "NB", cost: 1.992, sales: 14.00, ctr: 7.4, conversion: .52, cpc: .68 },
+  { name: "915114997767", category: "平板", cost: 1.084, sales: 1.14, ctr: 5.3, conversion: .76, cpc: .91 },
+  { name: "834755078288", category: "服务", cost: .575, sales: .70, ctr: 6.2, conversion: 7.40, cpc: 1.22 },
+  { name: "1061370859982", category: "手机", cost: .529, sales: 0, ctr: 2.7, conversion: .12, cpc: 1.08 },
+  { name: "1043208670251", category: "IP", cost: .487, sales: 4.83, ctr: 5.9, conversion: 3.10, cpc: 1.16 },
+  { name: "1028451370084", category: "DT", cost: .428, sales: 18.64, ctr: 5.5, conversion: .80, cpc: .79 },
+  { name: "1075592031441", category: "选件", cost: .318, sales: 3.95, ctr: 6.7, conversion: 5.01, cpc: .64 },
+  { name: "1081974650027", category: "显示器", cost: .229, sales: 2.74, ctr: 4.6, conversion: 1.07, cpc: .88 },
+  { name: "1098116403350", category: "SIOT", cost: .0903, sales: .6782, ctr: 4.0, conversion: 1.05, cpc: 1.18 },
+];
+
+const periodProfiles = {
+  "今天": { days: 1, factor: .1406, sales: .94, ctr: .97, cpc: 1.03 },
+  "近7天": { days: 7, factor: 1, sales: 1, ctr: 1, cpc: 1 },
+  "近30天": { days: 30, factor: 4.08, sales: 1.04, ctr: 1.02, cpc: .98 },
+  "近90天": { days: 90, factor: 11.72, sales: 1.07, ctr: 1.04, cpc: .96 },
+  "全部": { days: 190, factor: 23.46, sales: 1.10, ctr: 1.05, cpc: .94 },
+};
+
+Object.assign(state, {
+  period: "近7天",
+  category: "全部品类",
+  scene: "全部场景",
+  viewMode: "品类看板",
+  sortKey: "cost",
+  sortDirection: "desc",
+  pollingSeconds: 5,
+  scenarioShares: [50.8, 39.7, 9.5],
+  currentSummary: null,
+});
+
+function formatWan(value) {
+  if (value >= 1) return `¥${value.toFixed(2)}万`;
+  return money(value * 10000);
+}
+
+function getProfile() {
+  if (periodProfiles[state.period]) return periodProfiles[state.period];
+  const inputs = [...document.querySelectorAll(".dashboard-filters input[type='date']")];
+  const start = new Date(inputs[0]?.value || "2026-07-08");
+  const end = new Date(inputs[1]?.value || "2026-07-14");
+  const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+  return { days, factor: days / 7, sales: 1 + Math.min(days, 90) / 1800, ctr: 1, cpc: 1 };
+}
+
+function activeRows() {
+  const source = state.viewMode === "商品主体" ? subjectRows : categoryRows;
+  if (state.category === "全部品类") return source;
+  return source.filter((row) => (row.category || row.name) === state.category);
+}
+
+function scaledRows() {
+  const profile = getProfile();
+  return activeRows().map((row) => ({
+    ...row,
+    costValue: row.cost * profile.factor,
+    salesValue: row.sales * profile.factor * profile.sales,
+    ctrValue: row.ctr * profile.ctr,
+    cpcValue: row.cpc * profile.cpc,
+    roiValue: row.cost ? row.sales * profile.sales / row.cost : 0,
+  }));
+}
+
+function buildSummary(rows = scaledRows()) {
+  const totalCost = rows.reduce((sum, row) => sum + row.costValue, 0);
+  const totalSales = rows.reduce((sum, row) => sum + row.salesValue, 0);
+  const clicks = rows.reduce((sum, row) => sum + row.costValue * 10000 / row.cpcValue, 0);
+  const impressions = rows.reduce((sum, row) => sum + (row.costValue * 10000 / row.cpcValue) / (row.ctrValue / 100), 0);
+  const ctr = impressions ? clicks / impressions * 100 : 0;
+  const roi = totalCost ? totalSales / totalCost : 0;
+  const cpc = clicks ? totalCost * 10000 / clicks : 0;
+  return { rows, totalCost, totalSales, clicks, impressions, ctr, roi, directRoi: roi * .7165, cpc };
+}
+
+function periodDateLabels(days) {
+  const count = Math.max(1, Math.min(days, 14));
+  const endInput = document.querySelectorAll(".dashboard-filters input[type='date']")[1];
+  const end = new Date(`${endInput?.value || "2026-07-14"}T12:00:00`);
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(end);
+    date.setDate(end.getDate() - (count - index - 1));
+    return `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+  });
+}
+
+function updateTrendData(summary) {
+  const profile = getProfile();
+  const labels = periodDateLabels(profile.days);
+  const weights = labels.map((_, index) => 1 + Math.sin((index + 1) * 1.7) * .13 + ((index % 3) - 1) * .035);
+  const weightTotal = weights.reduce((sum, value) => sum + value, 0);
+  chartSpecs["chart-c1"].labels = labels;
+  chartSpecs["chart-c1"].series = [
+    weights.map((value) => Number((summary.totalCost * value / weightTotal).toFixed(2))),
+    weights.map((value, index) => Number((summary.totalSales * (value + Math.sin(index) * .06) / weightTotal).toFixed(2))),
+  ];
+  chartSpecs["chart-c1-roi"].labels = labels;
+  chartSpecs["chart-c1-roi"].series = [
+    labels.map((_, index) => Number((summary.directRoi * (.91 + (index % 4) * .035)).toFixed(2))),
+    labels.map((_, index) => Number((summary.roi * (.92 + (index % 5) * .025)).toFixed(2))),
+  ];
+}
+
+function renderTable(rows) {
+  const table = document.querySelector(".performance-table");
+  if (!table) return;
+  const firstHeader = table.querySelector("thead th:first-child");
+  firstHeader.textContent = state.viewMode === "商品主体" ? "商品主体 ID" : "品类";
+  const keys = ["name", "cost", "sales", "roi", "ctr", "conversion", "cpc"];
+  table.querySelectorAll("thead th").forEach((cell, index) => {
+    cell.dataset.sortKey = keys[index];
+    cell.tabIndex = 0;
+    cell.setAttribute("role", "button");
+    cell.title = "点击排序";
+    cell.classList.toggle("sorted", state.sortKey === keys[index]);
+    cell.dataset.direction = state.sortKey === keys[index] ? state.sortDirection : "";
+  });
+  const sorted = [...rows].sort((a, b) => {
+    const get = (row) => {
+      if (state.sortKey === "name") return row.name;
+      if (state.sortKey === "cost") return row.costValue;
+      if (state.sortKey === "sales") return row.salesValue;
+      if (state.sortKey === "roi") return row.roiValue;
+      if (state.sortKey === "ctr") return row.ctrValue;
+      if (state.sortKey === "conversion") return row.conversion;
+      return row.cpcValue;
+    };
+    const left = get(a);
+    const right = get(b);
+    const result = typeof left === "string" ? left.localeCompare(right, "zh-CN") : left - right;
+    return state.sortDirection === "asc" ? result : -result;
+  });
+  table.querySelector("tbody").innerHTML = sorted.map((row) => `
+    <tr data-row-name="${row.name}" tabindex="0">
+      <th>${row.name}${row.category ? `<small>${row.category}</small>` : ""}</th>
+      <td>${formatWan(row.costValue)}</td>
+      <td>${formatWan(row.salesValue)}</td>
+      <td class="${row.roiValue >= 3 ? "positive" : "negative"}">${row.roiValue.toFixed(2)}</td>
+      <td>${row.ctrValue.toFixed(2)}%</td>
+      <td>${row.conversion.toFixed(2)}%</td>
+      <td>¥${row.cpcValue.toFixed(2)}</td>
+    </tr>`).join("") || `<tr><td colspan="7" class="empty-table">当前筛选条件没有演示记录</td></tr>`;
+  table.querySelectorAll("tbody tr[data-row-name]").forEach((row) => {
+    row.addEventListener("click", () => openRecordDetail(row.dataset.rowName));
+    row.addEventListener("keydown", (event) => { if (event.key === "Enter") openRecordDetail(row.dataset.rowName); });
+  });
+}
+
+function updateDashboard() {
+  const summary = buildSummary();
+  state.currentSummary = summary;
+  const cards = [...document.querySelectorAll(".core-kpis .kpi-card")];
+  const values = [
+    formatWan(summary.totalCost), formatWan(summary.totalSales), `${summary.ctr.toFixed(2)}%`,
+    summary.directRoi.toFixed(2), summary.roi.toFixed(2), `¥${summary.cpc.toFixed(2)}`,
+  ];
+  const periodTone = { "今天": 5.1, "近7天": -28.9, "近30天": 8.4, "近90天": 16.2, "全部": 24.7 }[state.period] ?? 2.6;
+  const deltaText = [periodTone, periodTone * 1.18, periodTone * .04, periodTone * .12, periodTone * .16, periodTone * -.018];
+  cards.forEach((card, index) => {
+    const value = card.querySelector("b");
+    const delta = card.querySelector("small");
+    if (value) value.textContent = values[index];
+    if (delta) {
+      const change = deltaText[index];
+      delta.textContent = `${change >= 0 ? "上升" : "下降"} ${Math.abs(change).toFixed(index === 2 ? 2 : 1)}${index === 2 ? "pp" : index >= 3 && index <= 4 ? "" : "%"} 环比`;
+      delta.className = (index === 0 || index === 5) ? (change <= 0 ? "good" : "risk") : (change >= 0 ? "good" : "risk");
+    }
+  });
+
+  const dates = [...document.querySelectorAll(".dashboard-filters input[type='date']")].map((input) => input.value);
+  const heroMeta = document.querySelector(".performance-hero p");
+  if (heroMeta) heroMeta.textContent = `演示数据：${dates[0]} 至 ${dates[1]} · ${state.category} · 更新于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`;
+  const recordBadge = document.querySelector(".performance-modes span");
+  if (recordBadge) recordBadge.textContent = `${summary.rows.length} 条记录`;
+  const comparison = document.querySelector(".dashboard-filters > span");
+  if (comparison) comparison.textContent = `${state.period === "自定义" ? "自定义区间" : state.period} · 页面内交互演示`;
+
+  const summaryLines = document.querySelector(".summary-lines");
+  if (summaryLines) {
+    const best = [...summary.rows].sort((a, b) => b.roiValue - a.roiValue)[0];
+    const weakest = [...summary.rows].sort((a, b) => a.roiValue - b.roiValue)[0];
+    summaryLines.innerHTML = `
+      <p><b>整体表现</b>当前花费 ${formatWan(summary.totalCost)}，成交 ${formatWan(summary.totalSales)}，ROI ${summary.roi.toFixed(2)}。</p>
+      <p><b>高效对象</b>${best ? `${best.name} ROI ${best.roiValue.toFixed(2)}` : "暂无"}，建议保持稳定并检查扩量空间。</p>
+      <p><b>待优化对象</b>${weakest ? `${weakest.name} ROI ${weakest.roiValue.toFixed(2)}` : "暂无"}，建议先下钻计划，不做统一降额。</p>
+      <p><b>流量质量</b>点击率 ${summary.ctr.toFixed(2)}%，点击 ${number(summary.clicks)}，CPC ¥${summary.cpc.toFixed(2)}。</p>`;
+  }
+  const historyDate = document.querySelector(".historical-summary .panel-head > span");
+  if (historyDate) historyDate.textContent = `${dates[0]} 至 ${dates[1]}`;
+  state.scenarioShares = state.category === "全部品类" ? [50.8, 39.7, 9.5] : [44.6, 46.2, 9.2];
+  const shares = document.querySelectorAll(".donut-legend b");
+  state.scenarioShares.forEach((value, index) => { if (shares[index]) shares[index].textContent = `${value.toFixed(1)}%`; });
+  updateTrendData(summary);
+  renderTable(summary.rows);
+  renderVisibleCharts();
+}
+
+function ensureModal() {
+  if (document.querySelector("[data-app-modal]")) return;
+  const wrapper = document.createElement("div");
+  wrapper.className = "app-modal";
+  wrapper.dataset.appModal = "";
+  wrapper.hidden = true;
+  wrapper.innerHTML = `
+    <div class="app-modal-backdrop" data-close-modal></div>
+    <section class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title">
+      <header><div><small data-dialog-kicker>页面内交互</small><h2 id="app-dialog-title" data-dialog-title></h2><p data-dialog-subtitle></p></div><button class="dialog-close" data-close-modal aria-label="关闭">×</button></header>
+      <div class="dialog-body" data-dialog-body></div>
+      <footer data-dialog-footer><span>演示模式 · 不会跳转外部页面</span><button data-close-modal>完成</button></footer>
+    </section>`;
+  document.body.appendChild(wrapper);
+  wrapper.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", closeModal));
+}
+
+function openModal(title, subtitle, content, kicker = "页面内交互") {
+  ensureModal();
+  const modal = document.querySelector("[data-app-modal]");
+  modal.querySelector("[data-dialog-title]").textContent = title;
+  modal.querySelector("[data-dialog-subtitle]").textContent = subtitle || "";
+  modal.querySelector("[data-dialog-kicker]").textContent = kicker;
+  modal.querySelector("[data-dialog-body]").innerHTML = content;
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  modal.querySelector(".dialog-close").focus();
+  bindModalActions();
+}
+
+function closeModal() {
+  const modal = document.querySelector("[data-app-modal]");
+  if (modal) modal.hidden = true;
+  document.body.classList.remove("modal-open");
+}
+
+function metricCards(summary = state.currentSummary || buildSummary()) {
+  return `<div class="dialog-metrics">
+    <article><span>花费</span><b>${formatWan(summary.totalCost)}</b><small>${state.period}</small></article>
+    <article><span>成交</span><b>${formatWan(summary.totalSales)}</b><small>${state.category}</small></article>
+    <article><span>ROI</span><b>${summary.roi.toFixed(2)}</b><small>实际汇总口径</small></article>
+    <article><span>点击</span><b>${number(summary.clicks)}</b><small>演示数据</small></article>
+  </div>`;
+}
+
+function workspaceContent(name) {
+  const summary = state.currentSummary || buildSummary();
+  const scenes = [
+    ["关键词推广", 39.21, 658.44, "2 个计划需关注"],
+    ["货品全站推广", 30.64, 1074.32, "整体稳定"],
+    ["人群推广", 7.34, 258.09, "可观察扩量"],
+  ];
+  if (name.includes("T-1") || name === "历史") return `${metricCards(summary)}<div class="dialog-section"><h3>T-1 历史日明细</h3><div class="dialog-table">${chartSpecs["chart-c1"].labels.map((label, index) => `<div><b>${label}</b><span>${formatWan(chartSpecs["chart-c1"].series[0][index])}</span><span>${formatWan(chartSpecs["chart-c1"].series[1][index])}</span><strong>ROI ${(chartSpecs["chart-c1"].series[1][index] / Math.max(chartSpecs["chart-c1"].series[0][index], .01)).toFixed(2)}</strong></div>`).join("")}</div></div>`;
+  if (name.includes("场景")) return `<div class="dialog-card-grid">${scenes.map((scene) => `<article><small>推广场景</small><h3>${scene[0]}</h3><b>花费 ¥${scene[1].toFixed(2)}万</b><p>成交 ¥${scene[2].toFixed(2)}万 · ROI ${(scene[2] / scene[1]).toFixed(2)}</p><button data-choose-scene="${scene[0]}">使用此场景筛选</button><span>${scene[3]}</span></article>`).join("")}</div>`;
+  if (name.includes("主体") || name.includes("计划")) return `<div class="dialog-section"><div class="dialog-section-head"><div><h3>商品主体与计划</h3><p>点击任意主体可查看计划层演示详情</p></div><button data-switch-subject>切换到商品主体看板</button></div><div class="dialog-table subject-list">${subjectRows.map((row) => `<button data-open-record="${row.name}"><b>${row.name}</b><span>${row.category}</span><span>${formatWan(row.cost)}</span><strong>ROI ${(row.sales / Math.max(row.cost, .01)).toFixed(2)}</strong></button>`).join("")}</div></div>`;
+  if (name.includes("全店")) return `<div class="dialog-metrics"><article><span>剔退销售额</span><b>¥3,978.60万</b><small>统一费率分母</small></article><article><span>内容经营费用</span><b>¥82.96万</b><small>费率 2.09%</small></article><article><span>整体投放费用</span><b>¥146.32万</b><small>费率 3.68%</small></article></div><div class="dialog-card-grid"><article><small>渠道</small><h3>万相台</h3><b>¥77.19万</b><p>全店费率 1.94%</p></article><article><small>渠道</small><h3>淘客</h3><b>¥42.75万</b><p>全店费率 1.07%</p></article><article><small>渠道</small><h3>热浪</h3><b>¥26.38万</b><p>全店费率 0.66%</p></article></div>`;
+  if (name.includes("AI") || name.includes("策略")) return `<div class="dialog-ai"><div><span>AI 策略状态</span><h3>${state.strategyGenerated ? "已生成 2 条可溯源建议" : "等待生成策略"}</h3><p>${state.connected ? "实时摘要已就绪，可检索规则库与案例库。" : "先连接模拟后端，再生成实时策略。"}</p><button data-modal-generate>${state.strategyGenerated ? "重新生成" : "生成 AI 策略"}</button></div><div class="dialog-proof"><details open><summary>规则 RULE-017 · 0.94</summary><p>场景异常应下钻到具体计划，不做全局统一降额。</p></details><details><summary>案例 CASE-284 · 0.89</summary><p>相似案例建议保持其他场景稳定，两个观察周期后复核。</p></details></div></div>`;
+  if (name.includes("规则") || name.includes("案例") || name === "KB") return `<label class="dialog-search">搜索知识库 <input data-knowledge-search placeholder="输入 RULE、CASE 或关键词" /></label><div class="knowledge-list"><details open data-knowledge-item="RULE-017 场景 计划"><summary><b>规则库 · RULE-017</b><em>分层阈值 / 场景诊断</em></summary><p>当同一推广场景连续多个观察周期投产下降时，优先检查具体计划，禁止直接全局降额。</p></details><details data-knowledge-item="CASE-284 关键词 消耗"><summary><b>案例库 · CASE-284</b><em>关键词 / 历史复盘</em></summary><p>先暂停低效计划并保持其他场景稳定，两个观察周期后复核。</p></details><details data-knowledge-item="RULE-031 费率 全店"><summary><b>规则库 · RULE-031</b><em>全店费率 / 费用控制</em></summary><p>内容、直播、品专费用均以全店剔退销售额作为费率分母，不按品类推算。</p></details></div>`;
+  if (name.includes("接口") || name.includes("实时")) return `<div class="api-status-list"><article class="${state.connected ? "online" : ""}"><i></i><div><b>GET /api/health</b><span>${state.connected ? "200 OK · 模拟在线" : "等待内网后端"}</span></div></article><article class="${state.connected ? "online" : ""}"><i></i><div><b>GET /api/realtime</b><span>${state.connected ? `${state.pollingSeconds} 秒轮询 · 最近 ${currentTime(true)}` : "尚未请求"}</span></div></article><article class="${state.strategyGenerated ? "online" : ""}"><i></i><div><b>POST /api/ai-strategy</b><span>${state.strategyGenerated ? "已返回 2 条 matched_docs" : "尚未调用"}</span></div></article></div><button class="dialog-primary" data-modal-toggle-backend>${state.connected ? "断开模拟后端" : "连接模拟后端"}</button>`;
+  return `${metricCards(summary)}<div class="dialog-section"><h3>${name}</h3><p>此功能已在当前 HTML 内打开，不会跳转到其他网页。</p></div>`;
+}
+
+function openWorkspace(name) {
+  openModal(name, "所有功能均在同一 HTML 内演示，真实 API 接入后可替换演示数据。", workspaceContent(name), "万相台工作区");
+}
+
+function openChooser(kind) {
+  if (kind === "品类") {
+    openModal("选择品类", "选择后，核心指标、趋势图与明细表会同步变化。", `<div class="choice-grid">${["全部品类", ...categoryRows.map((row) => row.name)].map((name) => `<button class="${state.category === name ? "selected" : ""}" data-choose-category="${name}">${name}</button>`).join("")}</div>`, "全局筛选");
+  } else {
+    openModal("选择推广场景", "场景选择会同步到当前页面的状态栏。", `<div class="choice-grid">${["全部场景", "关键词推广", "货品全站推广", "人群推广"].map((name) => `<button class="${state.scene === name ? "selected" : ""}" data-choose-scene="${name}">${name}</button>`).join("")}</div>`, "全局筛选");
+  }
+}
+
+function openRecordDetail(name) {
+  const row = [...categoryRows, ...subjectRows].find((item) => item.name === name);
+  if (!row) return;
+  const roi = row.sales / Math.max(row.cost, .01);
+  openModal(`${state.viewMode === "商品主体" ? "商品主体" : "品类"}：${row.name}`, "对象详情、诊断与模拟操作均保留在当前页面。", `<div class="dialog-metrics"><article><span>花费</span><b>${formatWan(row.cost * getProfile().factor)}</b><small>${state.period}</small></article><article><span>成交</span><b>${formatWan(row.sales * getProfile().factor * getProfile().sales)}</b><small>演示聚合</small></article><article><span>ROI</span><b>${roi.toFixed(2)}</b><small>${roi < 3 ? "低于警戒线" : "表现稳定"}</small></article><article><span>点击率</span><b>${row.ctr.toFixed(2)}%</b><small>CPC ¥${row.cpc.toFixed(2)}</small></article></div><div class="record-actions"><button data-record-action="下钻计划">下钻计划</button><button data-record-action="加入关注">加入关注</button><button data-record-action="生成诊断">生成诊断</button></div><div class="dialog-section"><h3>诊断建议</h3><p>${roi < 3 ? "当前 ROI 低于演示警戒线，建议先核查素材、关键词与转化链路，再决定是否降额。" : "当前表现稳定，建议保持预算并观察扩量空间。"}</p></div>`);
+}
+
+function bindModalActions() {
+  const modal = document.querySelector("[data-app-modal]");
+  if (!modal) return;
+  modal.querySelectorAll("[data-choose-category]").forEach((button) => button.addEventListener("click", () => {
+    state.category = button.dataset.chooseCategory;
+    const select = document.querySelector(".dashboard-filters select");
+    if (select) select.value = state.category;
+    updateDashboard();
+    closeModal();
+    showToast(`已筛选：${state.category}，指标与图表已同步变化`);
+  }));
+  modal.querySelectorAll("[data-choose-scene]").forEach((button) => button.addEventListener("click", () => {
+    state.scene = button.dataset.chooseScene;
+    closeModal();
+    showToast(`已切换场景：${state.scene}`);
+  }));
+  modal.querySelectorAll("[data-open-record]").forEach((button) => button.addEventListener("click", () => openRecordDetail(button.dataset.openRecord)));
+  modal.querySelectorAll("[data-switch-subject]").forEach((button) => button.addEventListener("click", () => {
+    state.viewMode = "商品主体";
+    document.querySelectorAll(".performance-modes button").forEach((item) => item.classList.toggle("active", item.textContent.trim() === state.viewMode));
+    updateDashboard();
+    closeModal();
+    showToast("已切换到商品主体看板");
+  }));
+  modal.querySelectorAll("[data-modal-toggle-backend]").forEach((button) => button.addEventListener("click", () => { toggleBackend(); openWorkspace("接口状态"); }));
+  modal.querySelectorAll("[data-modal-generate]").forEach((button) => button.addEventListener("click", () => { if (!state.connected) toggleBackend(); closeModal(); generateStrategy(); }));
+  modal.querySelectorAll("[data-record-action]").forEach((button) => button.addEventListener("click", () => {
+    button.classList.toggle("selected");
+    showToast(`${button.dataset.recordAction}：演示状态已更新`);
+  }));
+  const search = modal.querySelector("[data-knowledge-search]");
+  search?.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    modal.querySelectorAll("[data-knowledge-item]").forEach((item) => { item.hidden = !item.dataset.knowledgeItem.toLowerCase().includes(query); });
+  });
+}
+
+function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("策略摘要已复制")).catch(() => showToast("策略摘要已准备，请手动复制"));
+  } else {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+    showToast("策略摘要已复制");
+  }
+}
+
+function startPollingWithInterval() {
+  stopPolling();
+  state.secondsToRefresh = state.pollingSeconds;
+  state.pollTimer = window.setInterval(() => pollRealtime(false), state.pollingSeconds * 1000);
+  state.countdownTimer = window.setInterval(() => {
+    if (!state.connected) return;
+    state.secondsToRefresh -= 1;
+    if (state.secondsToRefresh <= 0) state.secondsToRefresh = state.pollingSeconds;
+    updateRefreshText();
+  }, 1000);
+}
+
+document.querySelectorAll(".dashboard-filters select").forEach((select) => {
+  categoryRows.forEach((row) => {
+    if ([...select.options].some((option) => option.value === row.name)) return;
+    select.add(new Option(row.name, row.name));
+  });
+  select.addEventListener("change", () => {
+    state.category = select.value;
+    updateDashboard();
+    showToast(`品类已切换为 ${state.category}`);
+  });
+});
+
+document.querySelectorAll(".dashboard-filters input[type='date']").forEach((input) => input.addEventListener("change", () => {
+  const [start, end] = [...document.querySelectorAll(".dashboard-filters input[type='date']")];
+  if (start.value > end.value) {
+    if (input === start) end.value = start.value;
+    else start.value = end.value;
+  }
+  state.period = "自定义";
+  document.querySelectorAll(".period-switch button").forEach((button) => button.classList.remove("active"));
+  updateDashboard();
+  showToast("自定义日期已应用，所有演示数据同步更新");
+}));
+
+document.querySelectorAll(".period-switch button").forEach((button) => button.addEventListener("click", () => {
+  state.period = button.dataset.period;
+  updateDashboard();
+}));
+
+document.querySelectorAll(".performance-modes button").forEach((button) => button.addEventListener("click", () => {
+  state.viewMode = button.textContent.trim();
+  state.sortKey = "cost";
+  state.sortDirection = "desc";
+  updateDashboard();
+}));
+
+document.querySelector(".performance-table thead")?.addEventListener("click", (event) => {
+  const cell = event.target.closest("th[data-sort-key]");
+  if (!cell) return;
+  if (state.sortKey === cell.dataset.sortKey) state.sortDirection = state.sortDirection === "asc" ? "desc" : "asc";
+  else { state.sortKey = cell.dataset.sortKey; state.sortDirection = "desc"; }
+  updateDashboard();
+  showToast(`明细已按${cell.textContent.trim()}${state.sortDirection === "asc" ? "升序" : "降序"}排列`);
+});
+
+document.querySelectorAll(".side-link").forEach((button) => button.addEventListener("click", () => {
+  const destination = button.childNodes[0].textContent.trim();
+  if (destination.includes("规则库") || destination.includes("案例库")) activateConcept("concept-8");
+  else if (destination.includes("接口状态")) activateConcept("concept-7");
+  else openWorkspace(destination);
+}));
+
+document.querySelectorAll(".recommendation").forEach((button) => button.addEventListener("click", () => {
+  document.querySelectorAll(".recommendation").forEach((item) => item.classList.toggle("selected", item === button));
+  const title = button.querySelector("b")?.textContent || "策略建议";
+  const copy = button.querySelector("p")?.textContent || "";
+  document.querySelector("[data-detail-title]").textContent = title;
+  document.querySelector("[data-detail-copy]").textContent = `${copy} 该建议仅用于演示，所有执行动作仍需人工确认。`;
+  showToast("策略详情已切换");
+}));
+
+document.querySelectorAll(".detail-actions button").forEach((button) => {
+  const text = button.textContent.trim();
+  if (text === "复制摘要") button.addEventListener("click", () => copyText(`${document.querySelector("[data-detail-title]")?.textContent}\n${document.querySelector("[data-detail-copy]")?.textContent}`));
+  if (text === "暂不处理") button.addEventListener("click", () => {
+    document.querySelector(".recommendation.selected")?.classList.add("deferred");
+    showToast("该策略已设为稍后处理");
+  });
+});
+
+document.querySelectorAll(".c2-rail button").forEach((button) => button.addEventListener("click", () => {
+  document.querySelectorAll(".c2-rail button").forEach((item) => item.classList.toggle("active", item === button));
+  openWorkspace(button.textContent.trim());
+}));
+
+document.querySelectorAll(".c3-nav nav button, .c5-head nav button").forEach((button) => button.addEventListener("click", () => openWorkspace(button.textContent.trim())));
+
+const pollingButton = document.querySelector(".incident-stream .dark-panel-head button");
+pollingButton?.addEventListener("click", () => {
+  state.pollingSeconds = state.pollingSeconds === 5 ? 10 : state.pollingSeconds === 10 ? 30 : 5;
+  pollingButton.textContent = `${state.pollingSeconds} 秒轮询`;
+  if (state.connected) startPollingWithInterval();
+  showToast(`实时轮询频率已改为 ${state.pollingSeconds} 秒`);
+});
+
+document.querySelectorAll("canvas").forEach((canvas) => {
+  canvas.tabIndex = 0;
+  canvas.title = "点击查看图表数据";
+  canvas.addEventListener("click", () => openModal("图表数据明细", "图表交互保持在当前 HTML 内。", `<div class="dialog-table">${(chartSpecs[canvas.id]?.labels || ["关键词推广", "货品全站推广", "人群推广"]).map((label, index) => `<div><b>${label}</b>${(chartSpecs[canvas.id]?.series || [[50.8, 39.7, 9.5]]).map((series, seriesIndex) => `<span>指标 ${seriesIndex + 1}：${series[index] ?? "—"}</span>`).join("")}</div>`).join("")}</div>`, "图表下钻"));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeModal();
+});
+
+/* Fallback: every remaining visible button gets a meaningful in-page response. */
+document.querySelectorAll("button").forEach((button) => {
+  if (button.matches("[data-target], [data-toggle-backend], [data-generate-strategy], .refresh-btn, .adopt-btn, .side-link, .period-switch button, .performance-modes button, [data-export-view], .recommendation, .detail-actions button, .c2-rail button, .c3-nav nav button, .c5-head nav button, .incident-stream .dark-panel-head button, [data-auto-toggle], [data-run-tier-check], [data-clear-alert-log], [data-internal-route], [data-scroll-target]")) return;
+  button.addEventListener("click", () => {
+    const label = button.textContent.trim();
+    if (!label) return;
+    if (label.includes("类目") || label.includes("品类")) openChooser("品类");
+    else if (label.includes("场景")) openChooser("场景");
+    else if (label.includes("主体") || label.includes("规则") || label.includes("案例") || label.includes("信号") || label.includes("策略") || label.includes("实时") || label.includes("摘要") || label.includes("KB") || label.includes("消耗")) openWorkspace(label);
+    else showToast(`${label}：交互状态已更新（单页演示）`);
+  });
+});
+
+const demoChip = document.createElement("span");
+demoChip.className = "demo-mode-chip";
+demoChip.textContent = "交互演示数据";
+document.querySelector(".freshness-strip")?.prepend(demoChip);
+
+updateDashboard();
+
+/* --------------------------------------------------------------------------
+ * 06 · Automated reminders, tiered alerts and subject detail table
+ * Uses a timer independent from the realtime API polling timer above.
+ * ------------------------------------------------------------------------ */
+
+const tierThresholds = {
+  "NB": { warn: 11, pass: null },
+  "平板": { warn: 3, pass: 15 },
+  "服务": { warn: 6, pass: 12 },
+  "IP": { warn: 2, pass: 8 },
+  "手机": { warn: 1.5, pass: 6 },
+  "DT": { warn: 10, pass: 15 },
+  "选件": { warn: 3, pass: 12 },
+  "显示器": { warn: 3, pass: 10 },
+  "SIOT": { warn: null, pass: null },
+};
+
+function classifyTier(categoryName, roi) {
+  const threshold = categoryName ? tierThresholds[categoryName] : null;
+  const value = Number(roi);
+  if (!threshold) return { tier: "none", label: "未分类", reason: "没有品类归属或该品类没有阈值数据" };
+  const hasWarn = threshold.warn !== null && threshold.warn !== "" && Number.isFinite(Number(threshold.warn));
+  const hasPass = threshold.pass !== null && threshold.pass !== "" && Number.isFinite(Number(threshold.pass));
+  if (!hasWarn || !hasPass) return { tier: "none", label: "未分类", reason: "警戒线或及格线数据不完整，按规则库 V1.0 标记未分类" };
+  if (!Number.isFinite(value)) return { tier: "none", label: "未分类", reason: "ROI 数据缺失，无法进行规则判断" };
+  if (hasWarn && value < threshold.warn) return { tier: "red", label: "🔴 需紧急处理", reason: `ROI ${value.toFixed(2)} 低于警戒线 ${threshold.warn}` };
+  if (hasPass && value < threshold.pass) return { tier: "yellow", label: "🟡 效率偏低需关注", reason: `ROI ${value.toFixed(2)} 低于及格线 ${threshold.pass}` };
+  if (hasPass && value >= threshold.pass * 3) return { tier: "green", label: "🟢 表现优异", reason: `ROI ${value.toFixed(2)} 达到及格线 ${threshold.pass} 的 3 倍以上` };
+  return { tier: "mid", label: "—", reason: "在正常区间，暂无优秀线数据" };
+}
+
+const alertCategories = categoryRows.map((row) => ({
+  name: row.name,
+  roi: row.cost ? row.sales / row.cost : 0,
+  cost: row.cost * 10000,
+}));
+
+const alertSubjects = [
+  { id: "1049222295472", name: "ThinkBook 14+ 高性能轻薄笔记本电脑", brand: "ThinkBook", cost: 35850, sales: 301140, roi: 8.40, ctr: 6.90, cvr: .48, cpc: .72, category: "NB" },
+  { id: "1046956257423", name: "拯救者 Y9000P 电竞游戏本 2026款", brand: "Lenovo", cost: 19920, sales: 140038, roi: 7.03, ctr: 7.40, cvr: .52, cpc: .68, category: "NB" },
+  { id: "915114997767", name: "小新 Pad Pro 12.7英寸学习平板", brand: "Lenovo", cost: 10840, sales: 11382, roi: 1.05, ctr: 5.30, cvr: .76, cpc: .91, category: "平板" },
+  { id: "834755078288", name: "延长保修与意外保护服务包", brand: "Lenovo服务", cost: 5750, sales: 7015, roi: 1.22, ctr: 6.20, cvr: 7.40, cpc: 1.22, category: "服务" },
+  { id: "1061370859982", name: "moto razr 折叠屏智能手机", brand: "motorola", cost: 5290, sales: 0, roi: 0, ctr: 2.70, cvr: .12, cpc: 1.08, category: "手机" },
+  { id: "1043208670251", name: "联想异能者台式机整机", brand: "Lenovo", cost: 4870, sales: 48320, roi: 9.92, ctr: 5.90, cvr: 3.10, cpc: 1.16, category: "IP" },
+  { id: "1028451370084", name: "ThinkCentre 商用台式电脑主机", brand: "ThinkCentre", cost: 4280, sales: 186410, roi: 43.55, ctr: 5.50, cvr: .80, cpc: .79, category: "DT" },
+  { id: "1075592031441", name: "USB-C 多功能扩展坞与电源适配器套装", brand: "Lenovo", cost: 3180, sales: 39500, roi: 12.42, ctr: 6.70, cvr: 5.01, cpc: .64, category: "选件" },
+  { id: "1081974650027", name: "27英寸 4K 专业显示器", brand: "ThinkVision", cost: 2290, sales: 27410, roi: 11.97, ctr: 4.60, cvr: 1.07, cpc: .88, category: "显示器" },
+  { id: "1098116403350", name: "智能家居控制终端演示主体", brand: "Lenovo", cost: 903, sales: 6782, roi: 7.51, ctr: 4.02, cvr: 1.05, cpc: 1.18, category: "SIOT" },
+  { id: "1100230045128", name: "新品测试主体（尚未维护品类）", brand: "moto", cost: 1260, sales: 5110, roi: 4.06, ctr: 3.80, cvr: .91, cpc: 1.31, category: "" },
+];
+
+const tierMeta = {
+  red: { title: "🔴 需紧急处理", order: 0 },
+  yellow: { title: "🟡 效率偏低需关注", order: 1 },
+  green: { title: "🟢 表现优异", order: 2 },
+  mid: { title: "正常区间（—）", order: 3 },
+  untiered: { title: "未定级", order: 4 },
+  none: { title: "未分类", order: 5 },
+};
+
+const alertAutomationState = {
+  autoOn: false,
+  intervalSeconds: 15,
+  countdown: 15,
+  timer: null,
+  toastTimer: null,
+  previousFlagKeys: new Set(),
+  log: [],
+};
+
+const subjectTableState = { query: "", tier: "all", sortKey: "cost", direction: "desc" };
+
+function safeHtml(value) {
+  return String(value ?? "").replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[character]));
+}
+
+function renderTierPanel() {
+  const container = document.querySelector("[data-tier-groups]");
+  if (!container) return;
+  const classified = alertCategories.map((category) => ({ ...category, classification: classifyTier(category.name, category.roi) }));
+  const groupOrder = ["red", "yellow", "green", "mid", "untiered", "none"];
+  container.innerHTML = groupOrder.map((tier) => {
+    const items = classified.filter((item) => item.classification.tier === tier);
+    return `<section class="tier-group ${tier}">
+      <div class="tier-group-head"><h3>${tierMeta[tier].title}</h3><span>${items.length}</span></div>
+      ${items.length ? items.map((item) => `<article class="tier-item"><div><b>${safeHtml(item.name)}</b><strong>ROI ${item.roi.toFixed(2)}</strong></div><p>${safeHtml(item.classification.reason)}</p><small>花费 ${money(item.cost)}</small></article>`).join("") : `<div class="tier-empty">当前无命中品类</div>`}
+    </section>`;
+  }).join("");
+  const summary = document.querySelector("[data-tier-summary]");
+  if (summary) summary.innerHTML = groupOrder.map((tier) => `<span>${tierMeta[tier].title.replace(/（—）/, "")}<b>${classified.filter((item) => item.classification.tier === tier).length}</b></span>`).join("");
+}
+
+function currentAlertFlags() {
+  return alertCategories.map((category) => ({ ...category, classification: classifyTier(category.name, category.roi) }))
+    .filter((item) => item.classification.tier === "red" || item.classification.tier === "yellow")
+    .map((item) => ({ key: item.name, text: `${item.name}：${item.classification.reason}` }));
+}
+
+function showAutomationToast(title, copy, isAlert = false) {
+  const toast = document.querySelector("[data-automation-toast]");
+  if (!toast) return;
+  toast.querySelector("[data-automation-toast-title]").textContent = title;
+  toast.querySelector("[data-automation-toast-copy]").textContent = copy;
+  toast.classList.toggle("alert", isAlert);
+  toast.classList.remove("show");
+  requestAnimationFrame(() => toast.classList.add("show"));
+  window.clearTimeout(alertAutomationState.toastTimer);
+  alertAutomationState.toastTimer = window.setTimeout(() => toast.classList.remove("show"), 4500);
+}
+
+function renderTriggerLog() {
+  const container = document.querySelector("[data-trigger-log]");
+  if (!container) return;
+  container.innerHTML = alertAutomationState.log.length
+    ? alertAutomationState.log.map((item) => `<article class="trigger-log-item ${item.alert ? "alert" : ""}"><time>${safeHtml(item.time)}</time><div><b>${safeHtml(item.summary)}</b><span>${safeHtml(item.source)}</span></div></article>`).join("")
+    : `<div class="log-empty">开启自动检测或点击“立即检测”后，这里会显示记录。</div>`;
+}
+
+function runTierDetection(source = "手动检测") {
+  renderTierPanel();
+  renderSubjectDetailTable();
+  const flags = currentAlertFlags();
+  const currentKeys = new Set(flags.map((flag) => flag.key));
+  const newFlags = flags.filter((flag) => !alertAutomationState.previousFlagKeys.has(flag.key));
+  let title;
+  let summary;
+  if (!flags.length) {
+    title = "自动检测完成";
+    summary = "一切正常";
+  } else if (newFlags.length) {
+    title = "检测触发";
+    summary = newFlags.map((flag) => flag.text).join("；");
+  } else {
+    title = "检测完成";
+    summary = `仍有 ${flags.length} 项异动（与上次相同）`;
+  }
+  alertAutomationState.previousFlagKeys = currentKeys;
+  alertAutomationState.log.unshift({ time: currentTime(true), summary: `${title}：${summary}`, source, alert: Boolean(flags.length) });
+  alertAutomationState.log = alertAutomationState.log.slice(0, 30);
+  alertAutomationState.countdown = alertAutomationState.intervalSeconds;
+  renderAutomationState();
+  renderTriggerLog();
+  showAutomationToast(title, summary, Boolean(flags.length));
+}
+
+function renderAutomationState() {
+  const countdown = document.querySelector("[data-auto-countdown]");
+  const progress = document.querySelector("[data-auto-progress]");
+  const status = document.querySelector("[data-auto-status]");
+  const toggle = document.querySelector("[data-auto-toggle]");
+  if (countdown) countdown.textContent = `${alertAutomationState.countdown}s`;
+  if (progress) progress.style.width = `${Math.max(0, Math.min(100, alertAutomationState.countdown / alertAutomationState.intervalSeconds * 100))}%`;
+  if (status) {
+    status.classList.toggle("on", alertAutomationState.autoOn);
+    status.lastChild.textContent = alertAutomationState.autoOn ? "自动检测运行中" : "自动检测已关闭";
+  }
+  if (toggle) {
+    toggle.setAttribute("aria-pressed", String(alertAutomationState.autoOn));
+    const label = toggle.querySelector("span");
+    if (label) label.textContent = alertAutomationState.autoOn ? "关闭自动检测" : "开启自动检测";
+  }
+}
+
+function startAlertTimer() {
+  window.clearInterval(alertAutomationState.timer);
+  if (!alertAutomationState.autoOn) return;
+  alertAutomationState.timer = window.setInterval(() => {
+    alertAutomationState.countdown -= 1;
+    if (alertAutomationState.countdown <= 0) runTierDetection("自动检测");
+    else renderAutomationState();
+  }, 1000);
+}
+
+function toggleAlertAutomation() {
+  alertAutomationState.autoOn = !alertAutomationState.autoOn;
+  alertAutomationState.countdown = alertAutomationState.intervalSeconds;
+  renderAutomationState();
+  startAlertTimer();
+  showAutomationToast(alertAutomationState.autoOn ? "自动检测已开启" : "自动检测已关闭", alertAutomationState.autoOn ? `将在 ${alertAutomationState.intervalSeconds} 秒后进行首次检测` : "倒计时已停止", false);
+}
+
+function subjectTier(subject) {
+  return classifyTier(subject.category, subject.roi);
+}
+
+function renderSubjectDetailTable() {
+  const body = document.querySelector("[data-subject-tbody]");
+  if (!body) return;
+  const query = subjectTableState.query.trim().toLowerCase();
+  const tierRank = { red: 0, yellow: 1, green: 2, mid: 3, untiered: 4, none: 5 };
+  const rows = alertSubjects.filter((subject) => {
+    const matchesQuery = !query || [subject.id, subject.name, subject.brand].some((value) => String(value).toLowerCase().includes(query));
+    const classification = subjectTier(subject);
+    return matchesQuery && (subjectTableState.tier === "all" || classification.tier === subjectTableState.tier);
+  }).sort((left, right) => {
+    const key = subjectTableState.sortKey;
+    const leftTier = subjectTier(left);
+    const rightTier = subjectTier(right);
+    const leftValue = key === "tier" ? tierRank[leftTier.tier] : left[key];
+    const rightValue = key === "tier" ? tierRank[rightTier.tier] : right[key];
+    const result = typeof leftValue === "string" ? leftValue.localeCompare(rightValue, "zh-CN") : Number(leftValue) - Number(rightValue);
+    return subjectTableState.direction === "asc" ? result : -result;
+  });
+  body.innerHTML = rows.length ? rows.map((subject) => {
+    const classification = subjectTier(subject);
+    const hoverTitle = `${subject.name}｜${classification.reason}`;
+    return `<tr><td>${safeHtml(subject.id)}</td><td class="subject-product" title="${safeHtml(hoverTitle)}">${safeHtml(subject.name)}</td><td>${safeHtml(subject.brand)}</td><td>${money(subject.cost)}</td><td>${money(subject.sales)}</td><td>${subject.roi.toFixed(2)}</td><td>${subject.ctr.toFixed(2)}%</td><td>${subject.cvr.toFixed(2)}%</td><td>¥${subject.cpc.toFixed(2)}</td><td><span class="tier-badge ${classification.tier}" title="${safeHtml(classification.reason)}">${safeHtml(classification.label)}</span></td></tr>`;
+  }).join("") : `<tr><td colspan="10" class="empty-table">没有符合搜索或分级条件的主体</td></tr>`;
+  const count = document.querySelector("[data-subject-count]");
+  if (count) count.textContent = `${rows.length} 条主体`;
+  document.querySelectorAll("[data-subject-sort]").forEach((header) => {
+    header.classList.toggle("sorted", header.dataset.subjectSort === subjectTableState.sortKey);
+    header.dataset.direction = header.dataset.subjectSort === subjectTableState.sortKey ? subjectTableState.direction : "";
+  });
+}
+
+document.querySelector("[data-auto-toggle]")?.addEventListener("click", toggleAlertAutomation);
+document.querySelector("[data-run-tier-check]")?.addEventListener("click", () => runTierDetection("手动检测"));
+document.querySelector("[data-clear-alert-log]")?.addEventListener("click", () => {
+  alertAutomationState.log = [];
+  renderTriggerLog();
+  showAutomationToast("触发记录已清空", "后续检测会继续写入新记录", false);
+});
+document.querySelector("[data-auto-interval]")?.addEventListener("change", (event) => {
+  alertAutomationState.intervalSeconds = Number(event.target.value) || 300;
+  alertAutomationState.countdown = alertAutomationState.intervalSeconds;
+  renderAutomationState();
+  startAlertTimer();
+});
+document.querySelector("[data-subject-search]")?.addEventListener("input", (event) => {
+  subjectTableState.query = event.target.value;
+  renderSubjectDetailTable();
+});
+document.querySelector("[data-subject-tier-filter]")?.addEventListener("change", (event) => {
+  subjectTableState.tier = event.target.value;
+  renderSubjectDetailTable();
+});
+document.querySelectorAll("[data-subject-sort]").forEach((header) => header.addEventListener("click", () => {
+  const key = header.dataset.subjectSort;
+  if (subjectTableState.sortKey === key) subjectTableState.direction = subjectTableState.direction === "asc" ? "desc" : "asc";
+  else { subjectTableState.sortKey = key; subjectTableState.direction = "desc"; }
+  renderSubjectDetailTable();
+}));
+
+window.addEventListener("beforeunload", () => {
+  window.clearInterval(alertAutomationState.timer);
+  window.clearTimeout(alertAutomationState.toastTimer);
+});
+
+renderTierPanel();
+renderSubjectDetailTable();
+renderAutomationState();
+renderTriggerLog();
+
+/* --------------------------------------------------------------------------
+ * 07–08 · Data ingest governance and knowledge base V1.0
+ * Status evidence and cases intentionally default to empty/unknown.
+ * ------------------------------------------------------------------------ */
+
+const ingestStatusMeta = {
+  none: { label: "⚪ 未接入", className: "none" },
+  partial: { label: "🟡 接入中", className: "partial" },
+  live: { label: "🟢 已接入并稳定运行", className: "live" },
+};
+
+const ingestState = {
+  realtime: { status: "none", owner: "待填写", lastAt: null, passRate: null, note: "实时接口尚未连接，当前不展示模拟采集成功记录。" },
+  history: { status: "partial", owner: "待填写", lastAt: null, passRate: null, note: "已有 T-1 历史看板链路；接口稳定性证据尚未填写。" },
+  metrics: { status: "partial", owner: "待填写", lastAt: null, passRate: null, note: "核心公式已梳理；正式数据表与 SQL 验证记录待接入。" },
+};
+
+function honestValue(value) {
+  return value === null || value === undefined || value === "" ? "—" : String(value);
+}
+
+function renderIngestStatus() {
+  document.querySelectorAll("[data-ingest-card]").forEach((card) => {
+    const record = ingestState[card.dataset.ingestCard] || { status: "none", owner: "待填写" };
+    const meta = ingestStatusMeta[record.status] || ingestStatusMeta.none;
+    const badge = card.querySelector("[data-ingest-badge]");
+    badge.className = `ingest-status ${meta.className}`;
+    badge.textContent = meta.label;
+    card.querySelector("[data-ingest-owner]").textContent = honestValue(record.owner) === "—" ? "待填写" : honestValue(record.owner);
+    card.querySelector("[data-ingest-note]").textContent = honestValue(record.note);
+    const evidence = card.querySelector("[data-ingest-evidence]");
+    evidence.hidden = record.status === "none";
+    card.querySelector("[data-ingest-last]").textContent = honestValue(record.lastAt);
+    card.querySelector("[data-ingest-rate]").textContent = honestValue(record.passRate);
+  });
+  const liveCount = Object.values(ingestState).filter((item) => item.status === "live").length;
+  const progress = document.querySelector("[data-ingest-progress]");
+  if (progress) progress.textContent = `${liveCount} / ${Object.keys(ingestState).length}`;
+}
+
+function hasThresholdValue(value) {
+  return value !== null && value !== "" && Number.isFinite(Number(value));
+}
+
+const knowledgeRuleRows = categoryRows.map((category, index) => {
+  const threshold = tierThresholds[category.name] || { warn: null, pass: null };
+  return {
+    id: `RULE-${String(index + 1).padStart(3, "0")}`,
+    name: category.name,
+    warnThreshold: threshold.warn,
+    passThreshold: threshold.pass,
+  };
+});
+
+function describeRule(rule) {
+  const hasWarn = hasThresholdValue(rule.warnThreshold);
+  const hasPass = hasThresholdValue(rule.passThreshold);
+  if (!hasWarn || !hasPass) return { text: "暂无完整阈值数据，标‘未分类’", className: "incomplete" };
+  const warn = Number(rule.warnThreshold);
+  const pass = Number(rule.passThreshold);
+  if (warn < 0 || pass < 0 || pass < warn) return { text: "阈值配置异常，待人工核对", className: "invalid" };
+  return { text: `ROI < ${warn} → 🔴；ROI < ${pass} → 🟡；ROI ≥ ${pass * 3} → 🟢`, className: "complete" };
+}
+
+function renderRuleLibrary(query = "") {
+  const body = document.querySelector("[data-rule-table-body]");
+  if (!body) return;
+  const normalized = query.trim().toLowerCase();
+  const rules = knowledgeRuleRows.filter((rule) => !normalized || `${rule.id} ${rule.name}`.toLowerCase().includes(normalized));
+  body.innerHTML = rules.length ? rules.map((rule) => {
+    const logic = describeRule(rule);
+    return `<tr><td>${safeHtml(rule.id)}</td><th>${safeHtml(rule.name)}</th><td>${hasThresholdValue(rule.warnThreshold) ? safeHtml(rule.warnThreshold) : "—"}</td><td>${hasThresholdValue(rule.passThreshold) ? safeHtml(rule.passThreshold) : "—"}</td><td class="rule-logic ${logic.className}">${safeHtml(logic.text)}</td></tr>`;
+  }).join("") : `<tr class="kb-empty-row"><td colspan="5">没有符合搜索条件的规则</td></tr>`;
+  const count = document.querySelector("[data-rule-count]");
+  if (count) count.textContent = `${rules.length} 条规则`;
+}
+
+const knowledgeCases = [];
+
+function renderCaseLibrary() {
+  const container = document.querySelector("[data-case-library]");
+  if (!container) return;
+  const count = document.querySelector("[data-case-count]");
+  if (count) count.textContent = `${knowledgeCases.length} 条案例`;
+  if (!knowledgeCases.length) {
+    container.innerHTML = `<div class="case-empty"><b>案例库待建立</b><p>还没有真实案例数据，暂不展示占位内容，避免误导</p></div>`;
+    return;
+  }
+  container.innerHTML = `<div class="case-grid">${knowledgeCases.map((item) => `<article><h3>${safeHtml(honestValue(item.title))}</h3><p><b>场景描述</b> ${safeHtml(honestValue(item.scene))}</p><p><b>处理结果</b> ${safeHtml(honestValue(item.result))}</p></article>`).join("")}</div>`;
+}
+
+function navigateInsideDashboard(routeName) {
+  if (routeName === "history-data") {
+    activateConcept("concept-1");
+    window.setTimeout(() => openWorkspace("T-1 历史"), 220);
+    return;
+  }
+  if (routeName === "metric-definitions") {
+    activateConcept("concept-8");
+    window.setTimeout(() => document.querySelector("#kb-metrics")?.scrollIntoView({ behavior: "smooth", block: "start" }), 220);
+  }
+}
+
+document.querySelectorAll("[data-internal-route]").forEach((button) => button.addEventListener("click", () => navigateInsideDashboard(button.dataset.internalRoute)));
+document.querySelectorAll("[data-scroll-target]").forEach((button) => button.addEventListener("click", () => document.querySelector(`#${button.dataset.scrollTarget}`)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+document.querySelector("[data-rule-search]")?.addEventListener("input", (event) => renderRuleLibrary(event.target.value));
+
+renderIngestStatus();
+renderRuleLibrary();
+renderCaseLibrary();
+
+</script>
+</body>
+</html>
